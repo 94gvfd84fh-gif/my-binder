@@ -6,6 +6,7 @@ import PageHeader from "../ui/PageHeader";
 
 const BINDER_SLOT_LABELS_KEY = "beacon-collect-binder-slot-labels";
 const BINDER_CARD_LAYOUT_KEY = "beacon-collect-binder-card-layouts";
+const BINDER_COVERS_KEY = "beacon-collect-binder-covers";
 
 function getStoredObject(storageKey) {
   const savedValue = localStorage.getItem(storageKey);
@@ -23,6 +24,15 @@ function getStoredObject(storageKey) {
   }
 
   return {};
+}
+
+function getDefaultCover(binderName, binderColor) {
+  return {
+    title: binderName,
+    subtitle: "A Home for Collectors.",
+    color: binderColor,
+    image: "",
+  };
 }
 
 function Binder() {
@@ -56,6 +66,11 @@ function Binder() {
   const [binderCardLayouts, setBinderCardLayouts] = useState(() =>
     getStoredObject(BINDER_CARD_LAYOUT_KEY)
   );
+  const [binderCovers, setBinderCovers] = useState(() =>
+    getStoredObject(BINDER_COVERS_KEY)
+  );
+  const [isBinderOpen, setIsBinderOpen] = useState(false);
+  const [showCoverEditor, setShowCoverEditor] = useState(false);
   const [draggedCardId, setDraggedCardId] = useState("");
   const [dragOverSlotNumber, setDragOverSlotNumber] = useState(0);
 
@@ -70,6 +85,8 @@ function Binder() {
       setCardToAdd("");
       setDraggedCardId("");
       setDragOverSlotNumber(0);
+      setIsBinderOpen(false);
+      setShowCoverEditor(false);
     }
   }, [searchParams, binders]);
 
@@ -87,9 +104,20 @@ function Binder() {
     );
   }, [binderCardLayouts]);
 
+  useEffect(() => {
+    localStorage.setItem(BINDER_COVERS_KEY, JSON.stringify(binderCovers));
+  }, [binderCovers]);
+
   const selectedBinderIsDefault = isDefaultBinder(selectedBinder);
   const selectedBinderVisibility = getBinderVisibility(selectedBinder);
   const selectedBinderColor = getBinderColor(selectedBinder);
+  const selectedBinderCover = {
+    ...getDefaultCover(selectedBinder, selectedBinderColor),
+    ...(binderCovers[selectedBinder] || {}),
+  };
+  const binderCoverStyle = {
+    "--binder-cover-color": selectedBinderCover.color || selectedBinderColor,
+  };
 
   function getPrimaryBinder(card) {
     if (card.status === "Wishlist") {
@@ -210,6 +238,18 @@ function Binder() {
       delete updatedLayouts[oldName];
       return updatedLayouts;
     });
+
+    setBinderCovers((currentCovers) => {
+      if (!currentCovers[oldName]) return currentCovers;
+
+      const updatedCovers = { ...currentCovers };
+      updatedCovers[newName] = {
+        ...updatedCovers[oldName],
+        title: updatedCovers[oldName].title || newName,
+      };
+      delete updatedCovers[oldName];
+      return updatedCovers;
+    });
   }
 
   function deleteBinderLayout(binderName) {
@@ -228,6 +268,45 @@ function Binder() {
       delete updatedLayouts[binderName];
       return updatedLayouts;
     });
+
+    setBinderCovers((currentCovers) => {
+      if (!currentCovers[binderName]) return currentCovers;
+
+      const updatedCovers = { ...currentCovers };
+      delete updatedCovers[binderName];
+      return updatedCovers;
+    });
+  }
+
+  function updateBinderCover(field, value) {
+    setBinderCovers((currentCovers) => {
+      const currentCover = {
+        ...getDefaultCover(selectedBinder, selectedBinderColor),
+        ...(currentCovers[selectedBinder] || {}),
+      };
+
+      return {
+        ...currentCovers,
+        [selectedBinder]: {
+          ...currentCover,
+          [field]: value,
+        },
+      };
+    });
+  }
+
+  function handleCoverImageUpload(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      updateBinderCover("image", reader.result || "");
+    };
+
+    reader.readAsDataURL(file);
   }
 
   const binderCards = cards.filter((card) => {
@@ -320,6 +399,8 @@ function Binder() {
     setCardToAdd("");
     setDraggedCardId("");
     setDragOverSlotNumber(0);
+    setIsBinderOpen(false);
+    setShowCoverEditor(false);
   }
 
   function handleBinderChange(event) {
@@ -614,6 +695,124 @@ function Binder() {
         </div>
       </div>
 
+      <section className="binder-cover-stage" style={binderCoverStyle}>
+        <div
+          className={
+            selectedBinderCover.image
+              ? "binder-cover-preview has-cover-image"
+              : "binder-cover-preview"
+          }
+        >
+          {selectedBinderCover.image && (
+            <img src={selectedBinderCover.image} alt={selectedBinderCover.title} />
+          )}
+
+          <div className="binder-cover-shine"></div>
+          <div className="binder-cover-spine"></div>
+
+          <div className="binder-cover-content">
+            <p className="page-label">BEACON COLLECT BINDER</p>
+            <h2>{selectedBinderCover.title || selectedBinder}</h2>
+            <p>{selectedBinderCover.subtitle || "A Home for Collectors."}</p>
+          </div>
+
+          <div className="binder-cover-stats">
+            <span>
+              <strong>{binderCards.length}</strong>
+              Cards
+            </span>
+            <span>
+              <strong>{plannedSlotCount}</strong>
+              Slots
+            </span>
+            <span>
+              <strong>{goalPercent}%</strong>
+              Complete
+            </span>
+          </div>
+        </div>
+
+        <div className="binder-cover-actions">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => setIsBinderOpen((currentValue) => !currentValue)}
+          >
+            {isBinderOpen ? "Close Binder" : "Open Binder"}
+          </button>
+
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setShowCoverEditor((currentValue) => !currentValue)}
+          >
+            {showCoverEditor ? "Hide Cover Editor" : "Edit Cover"}
+          </button>
+        </div>
+      </section>
+
+      {showCoverEditor && (
+        <section className="binder-cover-editor">
+          <div className="form-copy">
+            <p className="page-label">BINDER COVER</p>
+            <h3>Customize the Cover</h3>
+            <p>Set the title, subtitle, color, and image for this binder.</p>
+          </div>
+
+          <label>
+            Cover Title
+            <input
+              value={selectedBinderCover.title}
+              onChange={(event) => updateBinderCover("title", event.target.value)}
+            />
+          </label>
+
+          <label>
+            Cover Subtitle
+            <input
+              value={selectedBinderCover.subtitle}
+              onChange={(event) =>
+                updateBinderCover("subtitle", event.target.value)
+              }
+            />
+          </label>
+
+          <label>
+            Cover Color
+            <input
+              type="color"
+              value={selectedBinderCover.color || selectedBinderColor}
+              onChange={(event) => updateBinderCover("color", event.target.value)}
+            />
+          </label>
+
+          <label>
+            Cover Image
+            <input type="file" accept="image/*" onChange={handleCoverImageUpload} />
+          </label>
+
+          {selectedBinderCover.image && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => updateBinderCover("image", "")}
+            >
+              Remove Cover Image
+            </button>
+          )}
+        </section>
+      )}
+
+      {!isBinderOpen && (
+        <div className="binder-cover-closed-note">
+          <p className="page-label">COVER VIEW</p>
+          <h3>{selectedBinder} is closed</h3>
+          <p>Open this binder to manage slots, move cards, and label empty pockets.</p>
+        </div>
+      )}
+
+      {isBinderOpen && (
+        <>
       <form className="add-binder-form" onSubmit={handleAddBinder}>
         <div className="form-copy">
           <p className="page-label">CREATE BINDER</p>
@@ -781,7 +980,8 @@ function Binder() {
         </div>
       )}
 
-      <div className="binder-page" style={binderColorStyle}>
+      <div className="binder-page-turn-shell" key={selectedBinder + "-" + page}>
+        <div className="binder-page" style={binderColorStyle}>
         {binderSlots.map(({ card, slotNumber, slotLabel, isPlannedSlot }) => (
           <div
             className={
@@ -914,7 +1114,10 @@ function Binder() {
             )}
           </div>
         ))}
+        </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
