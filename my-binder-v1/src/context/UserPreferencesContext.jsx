@@ -25,19 +25,19 @@ function saveStoredItems(key, items) {
   localStorage.setItem(key, JSON.stringify(items));
 }
 
-function getLocalPreferences() {
+function getLocalPreferences(userId) {
   return {
-    savedEvents: getStoredItems(STORAGE_KEYS.savedEvents),
-    savedShops: getStoredItems(STORAGE_KEYS.savedShops),
-    followedCollectors: getStoredItems(STORAGE_KEYS.followedCollectors),
+    savedEvents: getStoredItems(`${STORAGE_KEYS.savedEvents}:${userId}`),
+    savedShops: getStoredItems(`${STORAGE_KEYS.savedShops}:${userId}`),
+    followedCollectors: getStoredItems(`${STORAGE_KEYS.followedCollectors}:${userId}`),
   };
 }
 
-function saveLocalPreferences(preferences) {
-  saveStoredItems(STORAGE_KEYS.savedEvents, preferences.savedEvents);
-  saveStoredItems(STORAGE_KEYS.savedShops, preferences.savedShops);
+function saveLocalPreferences(preferences, userId) {
+  saveStoredItems(`${STORAGE_KEYS.savedEvents}:${userId}`, preferences.savedEvents);
+  saveStoredItems(`${STORAGE_KEYS.savedShops}:${userId}`, preferences.savedShops);
   saveStoredItems(
-    STORAGE_KEYS.followedCollectors,
+    `${STORAGE_KEYS.followedCollectors}:${userId}`,
     preferences.followedCollectors
   );
 }
@@ -58,7 +58,8 @@ function toAppPreferences(preferences) {
 
 function UserPreferencesProvider({ children }) {
   const { user, authLoading } = useContext(AuthContext);
-  const [preferences, setPreferences] = useState(getLocalPreferences);
+  const userId = user?.id || "guest";
+  const [preferences, setPreferences] = useState(() => getLocalPreferences(userId));
   const [preferencesError, setPreferencesError] = useState("");
 
   useEffect(() => {
@@ -66,7 +67,7 @@ function UserPreferencesProvider({ children }) {
       if (authLoading) return;
 
       if (!user) {
-        setPreferences(getLocalPreferences());
+        setPreferences(getLocalPreferences(userId));
         return;
       }
 
@@ -78,28 +79,19 @@ function UserPreferencesProvider({ children }) {
         if (storedPreferences) {
           const appPreferences = toAppPreferences(storedPreferences);
           setPreferences(appPreferences);
-          saveLocalPreferences(appPreferences);
-          return;
+          saveLocalPreferences(appPreferences, userId);
         }
-
-        const localPreferences = getLocalPreferences();
-        setPreferences(localPreferences);
-
-        await saveUserPreferences({
-          userId: user.id,
-          ...localPreferences,
-        });
       } catch (error) {
         setPreferencesError(error.message);
-        setPreferences(getLocalPreferences());
+        setPreferences(getLocalPreferences(userId));
       }
     }
 
     loadPreferences();
-  }, [user, authLoading]);
+  }, [user, userId, authLoading]);
 
   async function persistPreferences(nextPreferences) {
-    saveLocalPreferences(nextPreferences);
+    saveLocalPreferences(nextPreferences, userId);
 
     if (!user) return;
 

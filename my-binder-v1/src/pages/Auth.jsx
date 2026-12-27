@@ -504,6 +504,7 @@ function Auth() {
           </button>
 
           {message && <p className="auth-message">{message}</p>}
+          <p><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms" target="_blank" rel="noopener">Terms of use</a></p>
         </form>
       </section>
     </div>

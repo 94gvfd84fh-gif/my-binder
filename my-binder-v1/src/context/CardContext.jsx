@@ -4,6 +4,7 @@ import { AuthContext } from "./AuthContext";
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "../constants/storageKeys";
 import {
   getCards,
+  removeOriginalCards,
   saveCard,
   updateCard,
   deleteCard as deleteSupabaseCard,
@@ -118,15 +119,15 @@ function getLocalCards() {
 
 function CardProvider({ children }) {
   const { user, authLoading } = useContext(AuthContext);
-  const [cards, setCards] = useState(getLocalCards);
-  const [cardsLoading, setCardsLoading] = useState(false);
+  const [cards, setCards] = useState(() => user ? [] : getLocalCards());
+  const [cardsLoading, setCardsLoading] = useState(Boolean(user));
   const [cardsError, setCardsError] = useState("");
 
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
     }
-  }, [cards, user]);
+  }, [cards, user, authLoading]);
 
   useEffect(() => {
     async function loadSupabaseCards() {
@@ -253,19 +254,13 @@ function CardProvider({ children }) {
     setCardsError("");
 
     try {
-      await Promise.all(
-        cards.map((card) => {
-          return deleteSupabaseCard(card.id, user.id);
-        })
-      );
-
+      // Keep originals until every replacement has been confirmed.
       const savedCards = [];
-
       for (const card of normalizedCards) {
         const savedCard = await saveCard(card, user.id);
         savedCards.push(normalizeCard(savedCard));
       }
-
+      await removeOriginalCards(cards.map(card => card.id), user.id);
       setCards(savedCards);
       setCardsLoading(false);
       return savedCards;

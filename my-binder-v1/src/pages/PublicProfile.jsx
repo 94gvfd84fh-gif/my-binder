@@ -3,14 +3,11 @@ import { Link } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
-import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "../constants/storageKeys";
 import { getProfile } from "../services/profileService";
 import PageHeader from "../ui/PageHeader";
 
 import "../styles/publicProfile.css";
 
-const PROFILE_KEY = STORAGE_KEYS.profile;
-const LEGACY_PROFILE_KEY = LEGACY_STORAGE_KEYS.profile;
 
 const defaultProfile = {
   username: "Beacon Collector",
@@ -66,31 +63,13 @@ function toAppProfile(profile) {
   };
 }
 
-function getStoredProfile() {
-  const savedProfile =
-    localStorage.getItem(PROFILE_KEY) || localStorage.getItem(LEGACY_PROFILE_KEY);
-
-  if (savedProfile) {
-    try {
-      return {
-        ...defaultProfile,
-        ...JSON.parse(savedProfile),
-      };
-    } catch {
-      return defaultProfile;
-    }
-  }
-
-  return defaultProfile;
-}
-
 function PublicProfile() {
   const { user } = useContext(AuthContext);
   const { cards } = useContext(CardContext);
   const { binders, BINDER_VISIBILITY, getBinderVisibility } =
     useContext(BinderContext);
 
-  const [collectorProfile, setCollectorProfile] = useState(getStoredProfile);
+  const [collectorProfile, setCollectorProfile] = useState(defaultProfile);
 
   useEffect(() => {
     async function loadSupabaseProfile() {
@@ -104,7 +83,6 @@ function PublicProfile() {
         if (supabaseProfile) {
           const appProfile = toAppProfile(supabaseProfile);
           setCollectorProfile(appProfile);
-          localStorage.setItem(PROFILE_KEY, JSON.stringify(appProfile));
         }
       } catch {
         // Keep the public preview usable even if Supabase profile loading fails.

@@ -176,7 +176,7 @@ function Community() {
   const preferenceContext = useContext(UserPreferencesContext) || {};
   const {
     savedEvents = [],
-    savedStores = [],
+    savedShops = [],
     followedCollectors = [],
     toggleSavedEvent = () => {},
     toggleSavedStore = () => {},
@@ -303,7 +303,7 @@ function Community() {
   });
 
   const savedStoreDetails = allStores.filter((store) => {
-    return savedStores.includes(store.id);
+    return savedShops.includes(store.id);
   });
 
   return (
@@ -577,7 +577,7 @@ function Community() {
           {filteredStores.length > 0 ? (
             <div className="community-events-grid">
               {filteredStores.map((store) => {
-                const isSaved = savedStores.includes(store.id);
+                const isSaved = savedShops.includes(store.id);
 
                 return (
                   <CommunityCard

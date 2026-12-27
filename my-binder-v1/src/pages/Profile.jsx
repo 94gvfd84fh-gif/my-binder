@@ -4,8 +4,7 @@ import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
 import { UserPreferencesContext } from "../context/UserPreferencesContext";
-import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "../constants/storageKeys";
-import { getProfile, saveProfile } from "../services/profileService";
+import { getProfile, saveProfile, publishProfile } from "../services/profileService";
 import StoreEvents from "../components/StoreEvents";
 import PageHeader from "../ui/PageHeader";
 import "../styles/profile.css";
@@ -218,28 +217,9 @@ function toDatabaseProfile(profile, userId) {
   };
 }
 
-function getStoredProfile() {
-  const savedProfile =
-    localStorage.getItem(STORAGE_KEYS.profile) ||
-    localStorage.getItem(LEGACY_STORAGE_KEYS.profile);
-
-  if (savedProfile) {
-    try {
-      return {
-        ...defaultProfile,
-        ...JSON.parse(savedProfile),
-      };
-    } catch {
-      return defaultProfile;
-    }
-  }
-
-  return defaultProfile;
-}
-
 function Profile() {
   const { user } = useContext(AuthContext);
-  const { cards, replaceCards } = useContext(CardContext);
+  const { cards, cardsLoading, cardsError, replaceCards } = useContext(CardContext);
   const { followedCollectors } = useContext(UserPreferencesContext);
   const {
     binders,
@@ -258,7 +238,23 @@ function Profile() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isPreviewingPublicProfile, setIsPreviewingPublicProfile] =
     useState(false);
-  const [collectorProfile, setCollectorProfile] = useState(getStoredProfile);
+  const [collectorProfile, setCollectorProfile] = useState(defaultProfile);
+  const [sharing, setSharing] = useState(null);
+  const [publishing, setPublishing] = useState(false);
+  async function publish(visible) {
+    setPublishing(true);
+    try {
+      const names = visible ? sharing.names.filter(name => binders.includes(name) &&
+        getBinderVisibility(name) !== "Private") : [];
+      await publishProfile(user.id, visible, names);
+      setSharing({ visible, names });
+      setProfileMessage(visible ? "Community sharing saved." : "Your profile and binders are hidden.");
+    } catch {
+      setProfileMessage("Sharing could not be updated. Reload to check your current visibility.");
+    } finally {
+      setPublishing(false);
+    }
+  }
   const [profileMessage, setProfileMessage] = useState("");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
@@ -273,16 +269,10 @@ function Profile() {
         const supabaseProfile = await getProfile(user.id);
 
         if (supabaseProfile) {
-          const appProfile = {
-            ...toAppProfile(supabaseProfile),
-            profileTileColors:
-              getStoredProfile().profileTileColors || defaultProfile.profileTileColors,
-            profileTileTextColors:
-              getStoredProfile().profileTileTextColors ||
-              defaultProfile.profileTileTextColors,
-          };
-          setCollectorProfile(appProfile);
-          localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(appProfile));
+          if ("community_visible" in supabaseProfile) {
+            setSharing({ visible: supabaseProfile.community_visible, names: supabaseProfile.shared_binders || [] });
+          }
+          setCollectorProfile(toAppProfile(supabaseProfile));
           return;
         }
 
@@ -471,7 +461,6 @@ function Profile() {
   });
 
   async function persistProfile(updatedProfile) {
-    localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(updatedProfile));
 
     if (!user) return;
 
@@ -598,8 +587,9 @@ function Profile() {
           ? importedBackup
           : importedBackup.cards;
 
-        if (!Array.isArray(importedCards)) {
-          alert("Invalid backup file.");
+        if (!Array.isArray(importedCards) || !importedCards.length ||
+            importedCards.some(card => typeof card?.name !== "string" || !card.name.trim())) {
+          alert("Choose a backup containing at least one named card.");
           return;
         }
 
@@ -612,7 +602,7 @@ function Profile() {
         const cardsImported = await replaceCards(importedCards);
 
         if (!cardsImported) {
-          alert("Could not import cards into your account.");
+          alert("Restore interrupted. Some copies may have been saved. Reload and check your collection before retrying.");
           return;
         }
 
@@ -659,6 +649,27 @@ function Profile() {
         }
       />
 
+      {sharing && (
+        <section className="binder-visibility-panel" style={{display:"grid", gap:12}}>
+          <h2>Community sharing · {sharing.visible ? "Listed" : "Hidden"}</h2>
+          <p>Signed-in members can see your username, account type, bio, location, collecting interests, start date, profile images and style. Selected binders show current and future card names, sets, numbers and images.</p>
+          <p>Set a binder to Public or Trade Visible in Binders, then select it here. Leave all unchecked to share just your profile.</p>
+          {binders.filter(name => getBinderVisibility(name) !== "Private").map(name => (
+            <label key={name}><input type="checkbox" disabled={publishing}
+              checked={sharing.names.includes(name)}
+              onChange={e => setSharing({...sharing, names: e.target.checked ?
+                [...sharing.names, name] : sharing.names.filter(n => n !== name)})} /> {name}</label>
+          ))}
+          <div className="collector-detail-actions">
+            <button className="primary-button" disabled={publishing || binderSettingsLoading}
+              onClick={() => publish(true)}>{sharing.visible ? "Save sharing" : "Publish to Community"}</button>
+            {sharing.visible && <>
+              <button className="secondary-button" disabled={publishing} onClick={() => publish(false)}>Hide profile and binders</button>
+              <Link to={"/community/profile/" + user.id}>View as a member</Link>
+            </>}
+          </div>
+        </section>
+      )}
       {profileMessage && <p className="auth-message">{profileMessage}</p>}
 
       <section
@@ -705,7 +716,7 @@ function Profile() {
 
           <div className="profile-action-row">
             <Link className="secondary-button" to="/u/collector">
-              View Public Profile
+              Preview my collection
             </Link>
 
             <button
@@ -1217,7 +1228,7 @@ function Profile() {
               settings.
             </p>
 
-            <button className="primary-button" disabled={binderSettingsLoading} onClick={exportCollection}>
+            <button className="primary-button" disabled={binderSettingsLoading || cardsLoading || Boolean(cardsError)} onClick={exportCollection}>
               Export Backup
             </button>
           </section>
@@ -1235,7 +1246,7 @@ function Profile() {
               <input
                 type="file"
                 accept="application/json"
-                disabled={binderSettingsLoading} onChange={importCollection}
+                disabled={binderSettingsLoading || cardsLoading || Boolean(cardsError)} onChange={importCollection}
               />
             </label>
           </section>

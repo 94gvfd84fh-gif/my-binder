@@ -53,17 +53,27 @@ function fromDatabaseCard(card) {
 }
 
 export async function getCards(userId) {
-  const { data, error } = await supabase
-    .from("cards")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+  // Keep loading until the server's exact count is reached, even if it
+  // caps each page below the requested size.
+  const cards = [];
+  let total;
+  do {
+    const { data, error, count } = await supabase
+      .from("cards")
+      .select("*", { count: "exact" })
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(cards.length, cards.length + 199);
 
-  if (error) {
-    throw error;
-  }
-
-  return data.map(fromDatabaseCard);
+    if (error) throw error;
+    if (count == null || (!data.length && cards.length < count)) {
+      throw new Error("Could not load the complete collection. Reload to retry.");
+    }
+    cards.push(...data.map(fromDatabaseCard));
+    total = count;
+  } while (cards.length < total);
+  return cards;
 }
 
 export async function saveCard(card, userId) {
@@ -110,4 +120,11 @@ export async function deleteCard(cardId, userId) {
   if (error) {
     throw error;
   }
+}
+export async function removeOriginalCards(ids, userId) {
+  if (!ids.length) return;
+  const { error, count } = await supabase.from("cards")
+    .delete({ count: "exact" }).eq("user_id", userId).in("id", ids);
+  if (error) throw error;
+  if (count !== ids.length) throw new Error("Some originals could not be replaced.");
 }

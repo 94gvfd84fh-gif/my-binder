@@ -36,7 +36,7 @@ function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, session, authLoading }}>
+    <AuthContext.Provider key={user?.id || "guest"} value={{ user, session, authLoading }}>
       {children}
     </AuthContext.Provider>
   );

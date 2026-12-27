@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import PageHeader from "../ui/PageHeader";
 import CommunityCard from "../ui/CommunityCard";
 import { UserPreferencesContext } from "../context/UserPreferencesContext";
-import { getPublicProfile } from "../services/profileService";
+import { getPublicProfile, sharedCards } from "../services/profileService";
 import { getPublicStoreEventsByStore } from "../services/storeEventService";
 import "../styles/collectorProfile.css";
 
@@ -44,6 +44,36 @@ function normalizeStoreEvent(event) {
   };
 }
 
+function SharedBinders({ id }) {
+  const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    sharedCards(id).then(data => { if (active) setRows(data); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [id]);
+  if (failed) return <p role="alert">Shared binders could not load. Refresh to try again.</p>;
+  if (!rows) return <p>Loading shared binders…</p>;
+  const groups = new Map();
+  for (const row of rows) {
+    if (!groups.has(row.binder_name)) groups.set(row.binder_name, []);
+    if (row.card_id != null) groups.get(row.binder_name).push(row);
+  }
+  if (!groups.size) return null;
+  return <section>
+    <h2>Shared binders</h2>
+    {[...groups].map(([name, cards]) => <details key={name} className="shared-binder">
+      <summary>{name} · {cards.length} {cards.length === 1 ? "card" : "cards"}</summary>
+      <div>{cards.map(card => <article key={card.card_id}>
+        {card.image && <img loading="lazy" referrerPolicy="no-referrer" src={card.image} alt={card.name} />}
+        <strong>{card.name}</strong>
+        <p>{[card.set_name, card.card_number].filter(Boolean).join(" · ")}</p>
+      </article>)}</div>
+    </details>)}
+  </section>;
+}
+
 function CommunityProfile() {
   const { profileId } = useParams();
   const [profile, setProfile] = useState(null);
@@ -52,7 +82,7 @@ function CommunityProfile() {
   const [message, setMessage] = useState("");
   const {
     savedEvents,
-    savedStores,
+    savedShops,
     toggleSavedEvent,
     toggleSavedStore,
   } = useContext(UserPreferencesContext);
@@ -116,7 +146,7 @@ function CommunityProfile() {
     );
   }
 
-  const isStoreSaved = savedStores.includes(profile.id);
+  const isStoreSaved = savedShops.includes(profile.id);
   const themeClass = profile.profileTheme.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const layoutClass = profile.profileLayout.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const communitySignals = profile.isStore
@@ -251,6 +281,7 @@ function CommunityProfile() {
         </div>
       </section>
 
+      <SharedBinders key={profile.id} id={profile.id} />
       {profile.isStore && (
         <section className="community-events-section" id="store-events">
           <div className="section-header">

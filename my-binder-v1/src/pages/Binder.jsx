@@ -144,11 +144,11 @@ function Binder() {
 
   function getVisibilityDescription() {
     if (selectedBinderVisibility === BINDER_VISIBILITY.PUBLIC) {
-      return "This binder can appear on your public collector profile.";
+      return "Select this binder under Profile → Community sharing to publish it.";
     }
 
     if (selectedBinderVisibility === BINDER_VISIBILITY.TRADE_VISIBLE) {
-      return "This binder can be shown to collectors looking for trades.";
+      return "Select this binder under Profile → Community sharing to show it to signed-in members.";
     }
 
     return "Only you can see this binder.";

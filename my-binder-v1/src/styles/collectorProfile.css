@@ -272,3 +272,19 @@
     min-height: auto;
   }
 }
+
+.shared-binder {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.shared-binder summary { cursor: pointer; font-weight: 700; }
+.shared-binder > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(135px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.shared-binder img { width: 100%; aspect-ratio: 5/7; object-fit: contain; }

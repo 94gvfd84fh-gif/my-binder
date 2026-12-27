@@ -33,9 +33,9 @@ export async function saveProfile(profile) {
 
 export async function getPublicProfiles() {
   const { data, error } = await supabase
-    .from("profiles")
+    .from("community_profiles")
     .select(
-      "id, username, account_type, favorite_tcg, favorite_set, location, collector_since, bio, avatar, featured_card_id, profile_theme, profile_accent_color, profile_banner, profile_layout, profile_tagline, profile_tile_colors, profile_tile_text_colors, updated_at"
+      "id, username, account_type, favorite_tcg, favorite_set, location, collector_since, bio, avatar, profile_theme, profile_accent_color, profile_banner, profile_layout, profile_tagline, updated_at"
     )
     .order("updated_at", { ascending: false })
     .limit(80);
@@ -50,9 +50,9 @@ export async function getPublicProfiles() {
 
 export async function getPublicProfile(profileId) {
   const { data, error } = await supabase
-    .from("profiles")
+    .from("community_profiles")
     .select(
-      "id, username, account_type, favorite_tcg, favorite_set, location, collector_since, bio, avatar, featured_card_id, profile_theme, profile_accent_color, profile_banner, profile_layout, profile_tagline, profile_tile_colors, profile_tile_text_colors, updated_at"
+      "id, username, account_type, favorite_tcg, favorite_set, location, collector_since, bio, avatar, profile_theme, profile_accent_color, profile_banner, profile_layout, profile_tagline, updated_at"
     )
     .eq("id", profileId)
     .single();
@@ -77,4 +77,26 @@ export async function getProfileByUsername(username) {
   }
 
   return data;
+}
+
+export async function publishProfile(userId, visible, names) {
+  const { error } = await supabase.from("profiles")
+    .update({ community_visible: visible, shared_binders: visible ? names : [] })
+    .eq("id", userId).select("id").single();
+  if (error) throw error;
+}
+
+export async function sharedCards(profileId) {
+  const rows = [];
+  let total;
+  do {
+    const { data, count, error } = await supabase.from("community_binder_cards")
+      .select("*", { count: "exact" }).eq("profile_id", profileId)
+      .order("binder_name").order("card_id").range(rows.length, rows.length + 49);
+    if (error) throw error;
+    if (!data.length && rows.length < count) throw new Error("Reload to see all cards.");
+    rows.push(...data);
+    total = count;
+  } while (rows.length < total);
+  return rows;
 }

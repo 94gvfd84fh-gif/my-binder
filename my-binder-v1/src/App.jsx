@@ -26,6 +26,7 @@ import "./App.css";
 
 function App() {
   const { user, authLoading } = useContext(AuthContext);
+  const [profileFailed, setProfileFailed] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
   const [isCheckingProfile, setIsCheckingProfile] = useState(true);
 
@@ -41,9 +42,10 @@ function App() {
 
       try {
         const profile = await getProfile(user.id);
+        setProfileFailed(false);
         setHasProfile(Boolean(profile));
       } catch {
-        setHasProfile(true);
+        setProfileFailed(true);
       }
 
       setIsCheckingProfile(false);
@@ -69,6 +71,8 @@ function App() {
       <div className="app-auth-shell">
         <Routes>
           <Route path="/auth" element={<Auth />} />
+          <Route path="/privacy" element={<main className="content"><a href="/auth">Back to sign in</a><Privacy /></main>} />
+          <Route path="/terms" element={<main className="content"><a href="/auth">Back to sign in</a><Terms /></main>} />
           <Route path="*" element={<Navigate to="/auth" replace />} />
         </Routes>
       </div>
@@ -85,6 +89,13 @@ function App() {
         </div>
       </div>
     );
+  }
+
+  if (profileFailed) {
+    return <main className="app-auth-shell"><div className="auth-card">
+      <p role="alert">We couldn't load your profile. Check your connection and try again.</p>
+      <button onClick={() => window.location.reload()}>Try again</button>
+    </div></main>;
   }
 
   if (!hasProfile) {
