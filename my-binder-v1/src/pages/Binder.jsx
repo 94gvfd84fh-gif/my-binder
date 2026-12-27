@@ -6,8 +6,6 @@ import PageHeader from "../ui/PageHeader";
 
 const BINDER_SLOT_LABELS_KEY = "beacon-collect-binder-slot-labels";
 const BINDER_CARD_LAYOUT_KEY = "beacon-collect-binder-card-layouts";
-const BINDER_COVERS_KEY = "beacon-collect-binder-covers";
-
 function getStoredObject(storageKey) {
   const savedValue = localStorage.getItem(storageKey);
 
@@ -39,6 +37,8 @@ function Binder() {
   const { cards, editCard } = useContext(CardContext);
   const {
     binders,
+    binderSettingsLoading,
+    binderSettingsError,
     binderGoals,
     BINDER_VISIBILITY,
     addBinder,
@@ -49,6 +49,8 @@ function Binder() {
     setBinderVisibilityStatus,
     getBinderColor,
     setBinderColor,
+    getBinderCover,
+    setBinderCover,
     isDefaultBinder,
   } = useContext(BinderContext);
 
@@ -65,9 +67,6 @@ function Binder() {
   );
   const [binderCardLayouts, setBinderCardLayouts] = useState(() =>
     getStoredObject(BINDER_CARD_LAYOUT_KEY)
-  );
-  const [binderCovers, setBinderCovers] = useState(() =>
-    getStoredObject(BINDER_COVERS_KEY)
   );
   const [isBinderOpen, setIsBinderOpen] = useState(false);
   const [showCoverEditor, setShowCoverEditor] = useState(false);
@@ -104,16 +103,12 @@ function Binder() {
     );
   }, [binderCardLayouts]);
 
-  useEffect(() => {
-    localStorage.setItem(BINDER_COVERS_KEY, JSON.stringify(binderCovers));
-  }, [binderCovers]);
-
   const selectedBinderIsDefault = isDefaultBinder(selectedBinder);
   const selectedBinderVisibility = getBinderVisibility(selectedBinder);
   const selectedBinderColor = getBinderColor(selectedBinder);
   const selectedBinderCover = {
     ...getDefaultCover(selectedBinder, selectedBinderColor),
-    ...(binderCovers[selectedBinder] || {}),
+    ...getBinderCover(selectedBinder),
   };
   const binderCoverStyle = {
     "--binder-cover-color": selectedBinderCover.color || selectedBinderColor,
@@ -239,17 +234,6 @@ function Binder() {
       return updatedLayouts;
     });
 
-    setBinderCovers((currentCovers) => {
-      if (!currentCovers[oldName]) return currentCovers;
-
-      const updatedCovers = { ...currentCovers };
-      updatedCovers[newName] = {
-        ...updatedCovers[oldName],
-        title: updatedCovers[oldName].title || newName,
-      };
-      delete updatedCovers[oldName];
-      return updatedCovers;
-    });
   }
 
   function deleteBinderLayout(binderName) {
@@ -269,29 +253,12 @@ function Binder() {
       return updatedLayouts;
     });
 
-    setBinderCovers((currentCovers) => {
-      if (!currentCovers[binderName]) return currentCovers;
-
-      const updatedCovers = { ...currentCovers };
-      delete updatedCovers[binderName];
-      return updatedCovers;
-    });
   }
 
   function updateBinderCover(field, value) {
-    setBinderCovers((currentCovers) => {
-      const currentCover = {
-        ...getDefaultCover(selectedBinder, selectedBinderColor),
-        ...(currentCovers[selectedBinder] || {}),
-      };
-
-      return {
-        ...currentCovers,
-        [selectedBinder]: {
-          ...currentCover,
-          [field]: value,
-        },
-      };
+    setBinderCover(selectedBinder, {
+      ...selectedBinderCover,
+      [field]: value,
     });
   }
 
@@ -625,8 +592,14 @@ function Binder() {
     setPage((currentPage) => Math.max(currentPage - 1, 1));
   }
 
+  if (binderSettingsLoading) {
+    if (binderSettingsError) return <p role="alert">Could not load binder settings. {binderSettingsError} Reload to retry.</p>;
+    return <p role="status">Loading your binders…</p>;
+  }
+
   return (
     <div className="binder-page-shell" style={binderColorStyle}>
+      {binderSettingsError && <p role="alert">Changes have not synced. {binderSettingsError} Edit again to retry.</p>}
       <PageHeader
         label="BEACON COLLECT BINDERS"
         title="Your Binders"

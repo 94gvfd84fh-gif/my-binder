@@ -19,6 +19,8 @@ export async function saveBinderSettings({
   binders,
   binderGoals,
   binderVisibility,
+  binderColors,
+  binderCovers,
 }) {
   const { data, error } = await supabase
     .from("binder_settings")
@@ -27,6 +29,8 @@ export async function saveBinderSettings({
       binders,
       binder_goals: binderGoals || {},
       binder_visibility: binderVisibility || {},
+      binder_colors: binderColors || {},
+      binder_covers: binderCovers || {},
       updated_at: new Date().toISOString(),
     })
     .select()

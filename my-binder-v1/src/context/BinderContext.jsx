@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "../constants/storageKeys";
 import {
@@ -12,10 +12,12 @@ const BINDERS_STORAGE_KEY = STORAGE_KEYS.binders;
 const GOALS_STORAGE_KEY = STORAGE_KEYS.binderGoals;
 const VISIBILITY_STORAGE_KEY = STORAGE_KEYS.binderVisibility;
 const COLORS_STORAGE_KEY = STORAGE_KEYS.binderColors;
+const COVERS_STORAGE_KEY = STORAGE_KEYS.binderCovers;
 const LEGACY_BINDERS_STORAGE_KEY = LEGACY_STORAGE_KEYS.binders;
 const LEGACY_GOALS_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderGoals;
 const LEGACY_VISIBILITY_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderVisibility;
 const LEGACY_COLORS_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderColors;
+const LEGACY_COVERS_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderCovers;
 
 export const BINDER_VISIBILITY = {
   PRIVATE: "Private",
@@ -133,97 +135,123 @@ function getStoredColors() {
   return defaultBinderColors;
 }
 
+function getStoredCovers() {
+  const savedCovers =
+    localStorage.getItem(COVERS_STORAGE_KEY) ||
+    localStorage.getItem(LEGACY_COVERS_STORAGE_KEY);
+
+  if (savedCovers) {
+    try {
+      const parsedCovers = JSON.parse(savedCovers);
+
+      if (parsedCovers && typeof parsedCovers === "object") {
+        return parsedCovers;
+      }
+    } catch {
+      return {};
+    }
+  }
+
+  return {};
+}
+
 function BinderProvider({ children }) {
   const { user, authLoading } = useContext(AuthContext);
 
-  const [binders, setBinders] = useState(getStoredBinders);
-  const [binderGoals, setBinderGoals] = useState(getStoredGoals);
-  const [binderVisibility, setBinderVisibility] = useState(getStoredVisibility);
-  const [binderColors, setBinderColors] = useState(getStoredColors);
-  const [binderSettingsLoading, setBinderSettingsLoading] = useState(false);
+  const userId = user?.id;
+  return (
+    <AccountBinders key={userId || "guest"} userId={userId} authLoading={authLoading}>
+      {children}
+    </AccountBinders>
+  );
+}
+
+function AccountBinders({ children, userId, authLoading }) {
+  const [binders, setBinders] = useState(defaultBinders);
+  const [binderGoals, setBinderGoals] = useState({});
+  const [binderVisibility, setBinderVisibility] = useState(defaultBinderVisibility);
+  const [binderColors, setBinderColors] = useState(defaultBinderColors);
+  const [binderCovers, setBinderCovers] = useState({});
+  const saveQueue = useRef(Promise.resolve());
+  const [ready, setReady] = useState(false);
   const [binderSettingsError, setBinderSettingsError] = useState("");
 
   useEffect(() => {
-    localStorage.setItem(BINDERS_STORAGE_KEY, JSON.stringify(binders));
-  }, [binders]);
-
-  useEffect(() => {
-    localStorage.setItem(GOALS_STORAGE_KEY, JSON.stringify(binderGoals));
-  }, [binderGoals]);
-
-  useEffect(() => {
-    localStorage.setItem(
-      VISIBILITY_STORAGE_KEY,
-      JSON.stringify(binderVisibility)
-    );
-  }, [binderVisibility]);
-
-  useEffect(() => {
-    localStorage.setItem(COLORS_STORAGE_KEY, JSON.stringify(binderColors));
-  }, [binderColors]);
-
-  useEffect(() => {
-    async function loadSupabaseBinderSettings() {
-      if (authLoading || !user) {
-        return;
-      }
-
-      setBinderSettingsLoading(true);
-      setBinderSettingsError("");
-
+    if (authLoading || !userId) return;
+    let cancelled = false;
+    async function load() {
       try {
-        const settings = await getBinderSettings(user.id);
-
-        if (settings) {
-          const savedBinders =
-            Array.isArray(settings.binders) && settings.binders.length > 0
-              ? Array.from(new Set([...defaultBinders, ...settings.binders]))
-              : defaultBinders;
-
-          setBinders(savedBinders);
-          setBinderGoals(settings.binder_goals || {});
-          setBinderVisibility({
-            ...defaultBinderVisibility,
-            ...(settings.binder_visibility || {}),
-          });
-          setBinderColors({
-            ...defaultBinderColors,
-            ...(settings.binder_colors || {}),
-          });
-        } else {
-          await saveBinderSettings({
-            userId: user.id,
-            binders,
-            binderGoals,
-            binderVisibility,
-          });
+        const row = await getBinderSettings(userId);
+        if (cancelled) return;
+        // Older local settings had no account identifier. Never silently
+        // upload someone else's covers on a shared device.
+        const legacyColors = getStoredColors();
+        const legacyCovers = getStoredCovers();
+        const hasLegacy = (!row && getStoredBinders().length > defaultBinders.length) ||
+          (row?.binder_covers == null && Object.keys(legacyCovers).length > 0) ||
+          (row?.binder_colors == null && Object.entries(legacyColors)
+            .some(([name, color]) => defaultBinderColors[name] !== color));
+        const migrate = hasLegacy && window.confirm(
+          "This browser has older binder settings. Are they yours? Choose OK to copy them into your signed-in account."
+        );
+        const names = row?.binders ?? (migrate ? getStoredBinders() : []);
+        const next = {
+          userId,
+          binders: [...new Set([...defaultBinders, ...names])],
+          binderGoals: row?.binder_goals ?? (!row && migrate ? getStoredGoals() : {}),
+          binderVisibility: { ...defaultBinderVisibility,
+            ...(row?.binder_visibility ?? (!row && migrate ? getStoredVisibility() : {})) },
+          binderColors: { ...defaultBinderColors,
+            ...(row?.binder_colors ?? (migrate ? legacyColors : {})) },
+          binderCovers: row?.binder_covers ?? (migrate ? legacyCovers : {}),
+        };
+        setBinders(next.binders);
+        setBinderGoals(next.binderGoals);
+        setBinderVisibility(next.binderVisibility);
+        setBinderColors(next.binderColors);
+        setBinderCovers(next.binderCovers);
+        if (row && (!("binder_colors" in row) || !("binder_covers" in row))) {
+          throw new Error("The database needs the binder customization update.");
         }
+        if (migrate) await saveBinderSettings(next);
+        if (!cancelled) setReady(true);
       } catch (error) {
-        setBinderSettingsError(error.message);
+        if (!cancelled) setBinderSettingsError(error.message);
       }
-
-      setBinderSettingsLoading(false);
     }
+    load();
+    return () => { cancelled = true; };
+  }, [userId, authLoading]);
 
-    loadSupabaseBinderSettings();
-  }, [user, authLoading]);
-
-  async function persistBinderSettings(nextBinders, nextGoals, nextVisibility) {
-    if (!user) {
-      return;
+  async function persistBinderSettings(
+    nextBinders,
+    nextGoals,
+    nextVisibility,
+    nextColors = binderColors,
+    nextCovers = binderCovers
+  ) {
+    if (!userId || !ready) {
+      return false;
     }
 
     setBinderSettingsError("");
 
     try {
-      await saveBinderSettings({
-        userId: user.id,
+      const pendingSave = saveQueue.current.then(() => saveBinderSettings({
+        userId,
         binders: nextBinders,
         binderGoals: nextGoals,
         binderVisibility: nextVisibility,
-      });
+        binderColors: nextColors,
+        binderCovers: nextCovers,
+      }));
+      saveQueue.current = pendingSave.catch(() => {});
+      await pendingSave;
+      setBinderSettingsError("");
+      return true;
     } catch (error) {
       setBinderSettingsError(error.message);
+      return false;
     }
   }
 
@@ -250,7 +278,7 @@ function BinderProvider({ children }) {
     };
 
     setBinderVisibility(updatedVisibility);
-    persistBinderSettings(binders, binderGoals, updatedVisibility);
+    persistBinderSettings(binders, binderGoals, updatedVisibility, binderColors, binderCovers);
   }
 
   function getBinderColor(name) {
@@ -266,6 +294,7 @@ function BinderProvider({ children }) {
     };
 
     setBinderColors(updatedColors);
+    persistBinderSettings(binders, binderGoals, binderVisibility, updatedColors, binderCovers);
   }
 
   function addBinder(name) {
@@ -284,11 +313,19 @@ function BinderProvider({ children }) {
       ...binderColors,
       [trimmedName]: "#2563EB",
     };
+    const updatedCovers = { ...binderCovers };
 
     setBinders(updatedBinders);
     setBinderVisibility(updatedVisibility);
     setBinderColors(updatedColors);
-    persistBinderSettings(updatedBinders, binderGoals, updatedVisibility);
+    setBinderCovers(updatedCovers);
+    persistBinderSettings(
+      updatedBinders,
+      binderGoals,
+      updatedVisibility,
+      updatedColors,
+      updatedCovers
+    );
 
     return true;
   }
@@ -328,11 +365,28 @@ function BinderProvider({ children }) {
     updatedColors[trimmedName] = getBinderColor(oldName);
     delete updatedColors[oldName];
 
+    const updatedCovers = { ...binderCovers };
+
+    if (updatedCovers[oldName]) {
+      updatedCovers[trimmedName] = {
+        ...updatedCovers[oldName],
+        title: updatedCovers[oldName].title || trimmedName,
+      };
+      delete updatedCovers[oldName];
+    }
+
     setBinders(updatedBinders);
     setBinderGoals(updatedGoals);
     setBinderVisibility(updatedVisibility);
     setBinderColors(updatedColors);
-    persistBinderSettings(updatedBinders, updatedGoals, updatedVisibility);
+    setBinderCovers(updatedCovers);
+    persistBinderSettings(
+      updatedBinders,
+      updatedGoals,
+      updatedVisibility,
+      updatedColors,
+      updatedCovers
+    );
 
     return true;
   }
@@ -353,11 +407,21 @@ function BinderProvider({ children }) {
     const updatedColors = { ...binderColors };
     delete updatedColors[name];
 
+    const updatedCovers = { ...binderCovers };
+    delete updatedCovers[name];
+
     setBinders(updatedBinders);
     setBinderGoals(updatedGoals);
     setBinderVisibility(updatedVisibility);
     setBinderColors(updatedColors);
-    persistBinderSettings(updatedBinders, updatedGoals, updatedVisibility);
+    setBinderCovers(updatedCovers);
+    persistBinderSettings(
+      updatedBinders,
+      updatedGoals,
+      updatedVisibility,
+      updatedColors,
+      updatedCovers
+    );
 
     return true;
   }
@@ -373,7 +437,7 @@ function BinderProvider({ children }) {
     }
 
     setBinderGoals(updatedGoals);
-    persistBinderSettings(binders, updatedGoals, binderVisibility);
+    persistBinderSettings(binders, updatedGoals, binderVisibility, binderColors, binderCovers);
   }
 
   function replaceBinders(importedBinders) {
@@ -383,7 +447,7 @@ function BinderProvider({ children }) {
         : Array.from(new Set([...defaultBinders, ...importedBinders]));
 
     setBinders(updatedBinders);
-    persistBinderSettings(updatedBinders, binderGoals, binderVisibility);
+    persistBinderSettings(updatedBinders, binderGoals, binderVisibility, binderColors, binderCovers);
   }
 
   function replaceBinderGoals(importedGoals) {
@@ -391,7 +455,7 @@ function BinderProvider({ children }) {
       !importedGoals || typeof importedGoals !== "object" ? {} : importedGoals;
 
     setBinderGoals(updatedGoals);
-    persistBinderSettings(binders, updatedGoals, binderVisibility);
+    persistBinderSettings(binders, updatedGoals, binderVisibility, binderColors, binderCovers);
   }
 
   function replaceBinderVisibility(importedVisibility) {
@@ -404,7 +468,7 @@ function BinderProvider({ children }) {
           };
 
     setBinderVisibility(updatedVisibility);
-    persistBinderSettings(binders, binderGoals, updatedVisibility);
+    persistBinderSettings(binders, binderGoals, updatedVisibility, binderColors, binderCovers);
   }
 
   function replaceBinderColors(importedColors) {
@@ -417,6 +481,59 @@ function BinderProvider({ children }) {
           };
 
     setBinderColors(updatedColors);
+    persistBinderSettings(binders, binderGoals, binderVisibility, updatedColors);
+  }
+
+  function getBinderCover(name) {
+    return binderCovers[name] || {};
+  }
+
+  function setBinderCover(name, cover) {
+    const updatedCovers = {
+      ...binderCovers,
+      [name]: cover || {},
+    };
+
+    setBinderCovers(updatedCovers);
+    persistBinderSettings(
+      binders,
+      binderGoals,
+      binderVisibility,
+      binderColors,
+      updatedCovers
+    );
+  }
+
+  function replaceBinderCovers(importedCovers) {
+    const updatedCovers =
+      !importedCovers || typeof importedCovers !== "object" ? {} : importedCovers;
+
+    setBinderCovers(updatedCovers);
+    persistBinderSettings(
+      binders,
+      binderGoals,
+      binderVisibility,
+      binderColors,
+      updatedCovers
+    );
+  }
+
+  async function replaceBinderSettings(backup) {
+    const nextBinders = Array.isArray(backup.binders) && backup.binders.length
+      ? Array.from(new Set([...defaultBinders, ...backup.binders])) : defaultBinders;
+    const objectOr = (value, fallback) => value && typeof value === "object" && !Array.isArray(value) ? value : fallback;
+    const goals = objectOr(backup.binderGoals, {});
+    const visibility = { ...defaultBinderVisibility, ...objectOr(backup.binderVisibility, {}) };
+    const colors = { ...defaultBinderColors, ...objectOr(backup.binderColors, {}) };
+    const covers = objectOr(backup.binderCovers, binderCovers);
+    const saved = await persistBinderSettings(nextBinders, goals, visibility, colors, covers);
+    if (!saved) return false;
+    setBinders(nextBinders);
+    setBinderGoals(goals);
+    setBinderVisibility(visibility);
+    setBinderColors(colors);
+    setBinderCovers(covers);
+    return true;
   }
 
   return (
@@ -428,7 +545,9 @@ function BinderProvider({ children }) {
         setBinderGoals,
         binderVisibility,
         binderColors,
-        binderSettingsLoading,
+        binderCovers,
+        replaceBinderSettings,
+        binderSettingsLoading: !ready,
         binderSettingsError,
         BINDER_VISIBILITY,
         addBinder,
@@ -439,10 +558,13 @@ function BinderProvider({ children }) {
         setBinderVisibilityStatus,
         getBinderColor,
         setBinderColor,
+        getBinderCover,
+        setBinderCover,
         replaceBinders,
         replaceBinderGoals,
         replaceBinderVisibility,
         replaceBinderColors,
+        replaceBinderCovers,
         isDefaultBinder,
       }}
     >

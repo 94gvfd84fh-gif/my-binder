@@ -248,10 +248,9 @@ function Profile() {
     binderColors,
     BINDER_VISIBILITY,
     getBinderVisibility,
-    replaceBinders,
-    replaceBinderGoals,
-    replaceBinderVisibility,
-    replaceBinderColors,
+    binderCovers,
+    binderSettingsLoading,
+    replaceBinderSettings,
   } = useContext(BinderContext);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -556,13 +555,14 @@ function Profile() {
   function exportCollection() {
     const backup = {
       app: "Beacon Collect",
-      backupVersion: 5,
+      backupVersion: 6,
       exportedAt: new Date().toISOString(),
       cards,
       binders,
       binderGoals,
       binderVisibility,
       binderColors,
+      binderCovers,
       collectorProfile,
     };
 
@@ -613,10 +613,10 @@ function Profile() {
         }
 
         if (!isOldCardBackup) {
-          replaceBinders(importedBackup.binders);
-          replaceBinderGoals(importedBackup.binderGoals);
-          replaceBinderVisibility(importedBackup.binderVisibility);
-          replaceBinderColors(importedBackup.binderColors);
+          if (!(await replaceBinderSettings(importedBackup))) {
+            alert("Cards were imported, but binder settings could not be saved. Please retry.");
+            return;
+          }
           replaceCollectorProfile(importedBackup.collectorProfile);
         }
 
@@ -1200,7 +1200,7 @@ function Profile() {
               settings.
             </p>
 
-            <button className="primary-button" onClick={exportCollection}>
+            <button className="primary-button" disabled={binderSettingsLoading} onClick={exportCollection}>
               Export Backup
             </button>
           </section>
@@ -1218,7 +1218,7 @@ function Profile() {
               <input
                 type="file"
                 accept="application/json"
-                onChange={importCollection}
+                disabled={binderSettingsLoading} onChange={importCollection}
               />
             </label>
           </section>
