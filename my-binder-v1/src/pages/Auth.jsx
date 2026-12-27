@@ -7,29 +7,29 @@ import DeleteAccount from "../components/DeleteAccount";
 import PageHeader from "../ui/PageHeader";
 
 const authFeatures = [
-  "Track collections, binders, wishlists, and values",
-  "Create a collector or store profile",
-  "Save events, shops, and community activity",
+  "Carry your entire collection and values in your pocket",
+  "Organize 9-pocket digital binders, wishlists, and trade lists",
+  "Sync your cards automatically across phone and desktop",
 ];
 
 const accountNextSteps = [
   {
-    title: "Finish your profile",
-    description: "Set your username, account type, banner, theme, and public details.",
-    to: "/profile",
-    action: "Edit Profile",
-  },
-  {
-    title: "Build your collection",
-    description: "Add cards, values, conditions, binders, wishlists, and sale prices.",
+    title: "Add your first cards",
+    description: "Search Pokémon cards or upload photos to build your collection.",
     to: "/collection",
     action: "Open Collection",
   },
   {
-    title: "Explore community",
-    description: "Find collectors, shops, events, and trade nights around Beacon.",
-    to: "/community",
-    action: "Discover",
+    title: "Organize your binders",
+    description: "Set up Main, Showcase, Trade, Graded, or custom digital binders.",
+    to: "/binder",
+    action: "Open Binders",
+  },
+  {
+    title: "Set up your profile",
+    description: "Add your collector name, photo, bio, and favorite TCG.",
+    to: "/profile",
+    action: "Edit Profile",
   },
 ];
 
@@ -448,11 +448,10 @@ function Auth() {
       <section className="auth-launch-layout">
         <div className="auth-brand-panel">
           <p className="page-label">A HOME FOR COLLECTORS</p>
-          <h2>Everything your hobby needs, under one roof.</h2>
+          <h2>Your collection, always in your pocket.</h2>
           <p>
-            Beacon Collect helps collectors and stores organize collections,
-            share profiles, discover events, and build community around the
-            cards they love.
+            Beacon Collect keeps your cards, digital binders, wishlists, and
+            trade lists clean, fast, and synced across every device.
           </p>
 
           <div className="auth-feature-list">

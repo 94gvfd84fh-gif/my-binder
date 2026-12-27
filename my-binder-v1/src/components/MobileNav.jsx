@@ -8,7 +8,7 @@ const tabs = [
   ["/collection", "Collection", "M8 5h12v16H8zM4 17V2h12"],
   [null, "Add", "M12 4v16M4 12h16"],
   ["/binder", "Binders", "M4 3h16v18H4zM9 3v18M3 8h3M3 16h3"],
-  ["/community", "Discover", "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"],
+  ["/profile", "Profile", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20a8 8 0 0 1 16 0"],
 ];
 
 export default function MobileNav() {
@@ -21,9 +21,12 @@ export default function MobileNav() {
     <dialog className="phone-sheet" ref={menu} aria-label="More pages">
       <form method="dialog"><strong>More pages</strong><button>Close</button></form>
       {[
-        ["/profile", "My profile"], ["/trade-list", "Trade & sale"], ["/auth", "Account"],
-        ["/u/collector", "Profile preview"], ["/feedback", "Feedback"],
-        ["/privacy", "Privacy"], ["/terms", "Terms"],
+        ["/trade-list", "Trade & sale"],
+        ["/u/collector", "Public view"],
+        ["/auth", "Account"],
+        ["/feedback", "Feedback"],
+        ["/privacy", "Privacy"],
+        ["/terms", "Terms"],
       ].map(([to, label]) => <NavLink key={to} to={to} onClick={() => menu.current.close()}>{label}</NavLink>)}
     </dialog>
     <nav className="phone-tabs" aria-label="Main navigation">

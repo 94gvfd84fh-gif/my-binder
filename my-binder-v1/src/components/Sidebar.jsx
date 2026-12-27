@@ -10,11 +10,9 @@ function Sidebar() {
         <NavLink to="/">🏠 Dashboard</NavLink>
         <NavLink to="/collection">🃏 Collection</NavLink>
         <NavLink to="/binder">📚 Binders</NavLink>
-        <NavLink to="/trade-list">🔁 Trade & Sale</NavLink>
-        <NavLink to="/community">🌐 Community</NavLink>
-        <NavLink to="/profile">⚙️ Profile</NavLink>
+        <NavLink to="/trade-list">🔁 Trade &amp; Sale</NavLink>
+        <NavLink to="/profile">👤 Profile</NavLink>
         <NavLink to="/auth">🔐 Account</NavLink>
-        <NavLink to="/u/collector">👤 Public Profile</NavLink>
         <NavLink to="/feedback">💬 Feedback</NavLink>
       </nav>
 
