@@ -5,7 +5,12 @@ import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
 import { UserPreferencesContext } from "../context/UserPreferencesContext";
 import { DialogContext } from "../context/DialogContext";
-import { getProfile, saveProfile, publishProfile } from "../services/profileService";
+import {
+  getProfile,
+  isUsernameAvailable,
+  saveProfile,
+  publishProfile,
+} from "../services/profileService";
 import StoreEvents from "../components/StoreEvents";
 import "../styles/profileClean.css";
 
@@ -221,7 +226,11 @@ function Profile() {
       if (successMessage) showToast(successMessage, "success");
       return true;
     } catch (error) {
-      showToast(error.message || "Could not save profile.", "error");
+      if (error?.code === "23505") {
+        showToast("That username is already taken. Try another one.", "error");
+      } else {
+        showToast(error.message || "Could not save profile.", "error");
+      }
       return false;
     } finally {
       setIsSavingProfile(false);
@@ -230,7 +239,34 @@ function Profile() {
 
   async function handleSaveEdits(event) {
     event.preventDefault();
-    const ok = await persistProfile(draftProfile, "Profile saved.");
+    const cleanUsername = (draftProfile.username || "").trim().toLowerCase();
+
+    if (!/^[a-z0-9._-]{3,24}$/.test(cleanUsername)) {
+      showToast(
+        "Usernames must be 3-24 characters (letters, numbers, dots, underscores, or hyphens).",
+        "error"
+      );
+      return;
+    }
+
+    const currentUsername = (collectorProfile.username || "").trim().toLowerCase();
+    if (cleanUsername !== currentUsername) {
+      try {
+        const available = await isUsernameAvailable(cleanUsername, user?.id);
+        if (!available) {
+          showToast("That username is already taken. Try another one.", "error");
+          return;
+        }
+      } catch (error) {
+        showToast(error.message || "Could not verify username availability.", "error");
+        return;
+      }
+    }
+
+    const ok = await persistProfile(
+      { ...draftProfile, username: cleanUsername },
+      "Profile saved."
+    );
     if (ok) setIsEditingProfile(false);
   }
 

@@ -79,6 +79,21 @@ export async function getProfileByUsername(username) {
   return data;
 }
 
+export async function isUsernameAvailable(username, excludeUserId) {
+  const { data, error } = await supabase.rpc("is_username_available", {
+    candidate: username,
+    exclude_user: excludeUserId || null,
+  });
+
+  if (!error && typeof data === "boolean") {
+    return data;
+  }
+
+  // Fallback until migration 202612270006_unique_usernames.sql is applied.
+  const existing = await getProfileByUsername(username);
+  return !existing || existing.id === excludeUserId;
+}
+
 export async function publishProfile(userId, visible, names) {
   const { error } = await supabase.from("profiles")
     .update({ community_visible: visible, shared_binders: visible ? names : [] })

@@ -50,6 +50,8 @@
 	<false/>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Beacon Collect uses your camera so you can photograph trading cards, binder covers, and event flyers.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

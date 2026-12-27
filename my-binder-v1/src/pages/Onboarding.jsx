@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { supabase } from "../lib/supabaseClient";
-import { getProfileByUsername, saveProfile } from "../services/profileService";
+import { isUsernameAvailable, saveProfile } from "../services/profileService";
 import PageHeader from "../ui/PageHeader";
 
 const collectingOptions = [
@@ -117,9 +117,9 @@ function Onboarding({ onComplete }) {
     setMessage("");
 
     try {
-      const existingUsername = await getProfileByUsername(cleanUsername);
+      const available = await isUsernameAvailable(cleanUsername, user.id);
 
-      if (existingUsername && existingUsername.id !== user.id) {
+      if (!available) {
         setMessage("That username is already taken. Try another one.");
         setStep(2);
         setIsSaving(false);
@@ -146,7 +146,12 @@ function Onboarding({ onComplete }) {
 
       navigate(isStore ? "/profile" : "/collection");
     } catch (error) {
-      setMessage(error.message);
+      if (error?.code === "23505") {
+        setMessage("That username is already taken. Try another one.");
+        setStep(2);
+      } else {
+        setMessage(error.message);
+      }
     }
 
     setIsSaving(false);

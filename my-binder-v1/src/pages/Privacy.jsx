@@ -39,7 +39,7 @@ const policySections = [
   {
     title: "Data Deletion",
     body:
-      "You can request deletion of your Beacon Collect account data by contacting support. We will use your account email to verify and process the request.",
+      "You can permanently delete your Beacon Collect account and all saved data directly inside the app under Account → Delete account. You can also contact support at beaconcollectapp@gmail.com for help with deletion requests.",
   },
   {
     title: "Contact",
@@ -60,7 +60,7 @@ function Privacy() {
       <section className="legal-page-card">
         <div className="legal-page-intro">
           <p className="page-label">LAST UPDATED</p>
-          <h2>July 16, 2026</h2>
+          <h2>December 27, 2026</h2>
           <p>
             This privacy policy explains what Beacon Collect collects, how the
             app uses that information, and how your account data is handled.

@@ -33,6 +33,19 @@ const accountNextSteps = [
   },
 ];
 
+const WEB_AUTH_REDIRECT = "https://beacon-collect.vercel.app/auth";
+
+function getAuthRedirectUrl() {
+  if (
+    typeof window !== "undefined" &&
+    (window.location.protocol === "capacitor:" ||
+      window.location.protocol === "ionic:")
+  ) {
+    return WEB_AUTH_REDIRECT;
+  }
+  return `${window.location.origin}/auth`;
+}
+
 function Auth() {
   const { user, authLoading, recovering, setRecovering, linkFailed } = useContext(AuthContext);
 
@@ -129,7 +142,7 @@ function Auth() {
           email: getCleanEmail(),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth`,
+            emailRedirectTo: getAuthRedirectUrl(),
           },
         })
       : supabase.auth.signInWithPassword({
@@ -168,7 +181,7 @@ function Auth() {
     const { error } = await supabase.auth.signInWithOtp({
       email: getCleanEmail(),
       options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
+        emailRedirectTo: getAuthRedirectUrl(),
       },
     });
 
@@ -192,7 +205,7 @@ function Auth() {
     setMessage("");
 
     const { error } = await supabase.auth.resetPasswordForEmail(getCleanEmail(), {
-      redirectTo: `${window.location.origin}/auth`,
+      redirectTo: getAuthRedirectUrl(),
     });
 
     setIsSending(false);
