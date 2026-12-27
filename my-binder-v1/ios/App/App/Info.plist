@@ -48,5 +48,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Beacon Collect uses your camera so you can photograph trading cards, binder covers, and event flyers.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Beacon Collect uses your photo library so you can upload card photos, profile avatars, binder covers, and event flyers.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Beacon Collect saves exported card and collection images to your photo library when you choose to download them.</string>
 </dict>
 </plist>
