@@ -55,7 +55,7 @@ export async function createStoreEvent(event, storeId) {
       location: event.location,
       details: event.details,
       event_flyer: event.eventFlyer || "",
-      is_public: true,
+      is_public: event.isPublic === true,
       updated_at: new Date().toISOString(),
     })
     .select()
@@ -79,6 +79,7 @@ export async function updateStoreEvent(eventId, event, storeId) {
       location: event.location,
       details: event.details,
       event_flyer: event.eventFlyer || "",
+      is_public: event.isPublic === true,
       updated_at: new Date().toISOString(),
     })
     .eq("id", eventId)
@@ -98,7 +99,9 @@ export async function deleteStoreEvent(eventId, storeId) {
     .from("store_events")
     .delete()
     .eq("id", eventId)
-    .eq("store_id", storeId);
+    .eq("store_id", storeId)
+    .select("id")
+    .single();
 
   if (error) {
     throw error;

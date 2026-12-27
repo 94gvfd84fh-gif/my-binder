@@ -15,6 +15,7 @@ const defaultEvent = {
   location: "",
   details: "",
   eventFlyer: "",
+  isPublic: false,
 };
 
 function StoreEvents() {
@@ -76,6 +77,7 @@ function StoreEvents() {
   function startEditing(event) {
     setEditingEventId(event.id);
     setEventForm({
+      isPublic: event.is_public === true,
       title: event.title || "",
       eventType: event.event_type || "Trade Night",
       eventDate: event.event_date || "",
@@ -121,11 +123,11 @@ function StoreEvents() {
           })
         );
 
-        setMessage("Event updated.");
+        setMessage(updatedEvent.is_public ? "Published event saved." : "Private draft saved.");
       } else {
         const newEvent = await createStoreEvent(eventForm, user.id);
         setEvents((currentEvents) => [...currentEvents, newEvent]);
-        setMessage("Event posted.");
+        setMessage(newEvent.is_public ? "Event published." : "Private draft saved.");
       }
 
       setEventForm(defaultEvent);
@@ -310,12 +312,17 @@ function StoreEvents() {
           </div>
         </div>
 
+        <label>
+          Event visibility
+          <select value={eventForm.isPublic ? "published" : "draft"}
+            disabled={isLoading}
+            onChange={e => updateField("isPublic", e.target.value === "published")}>
+            <option value="draft">Draft · Only your store</option>
+            <option value="published">Published · All signed-in members</option>
+          </select>
+        </label>
         <button className="primary-button" type="submit" disabled={isLoading}>
-          {isLoading
-            ? "Saving..."
-            : editingEventId
-              ? "Save Changes"
-              : "Post Event"}
+          {isLoading ? "Saving…" : eventForm.isPublic ? "Publish event" : "Save draft"}
         </button>
 
         {message && <p className="auth-message">{message}</p>}
@@ -337,7 +344,7 @@ function StoreEvents() {
                 </div>
               )}
 
-              <p className="page-label">{event.event_type}</p>
+              <p className="page-label">{event.event_type} · {event.is_public ? "Published" : "Private draft"}</p>
               <h3>{event.title}</h3>
 
               <div className="store-event-meta">
