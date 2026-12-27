@@ -5,7 +5,7 @@ import CommunityCard from "../ui/CommunityCard";
 import { UserPreferencesContext } from "../context/UserPreferencesContext";
 import { getPublicProfile, sharedCards } from "../services/profileService";
 import { getPublicStoreEventsByStore } from "../services/storeEventService";
-import "../styles/collectorProfile.css";
+import "../styles/profileClean.css";
 
 function toProfileView(profile) {
   const accountType = profile.account_type || "Collector";
@@ -22,11 +22,8 @@ function toProfileView(profile) {
     collectorSince: profile.collector_since || "Not set yet",
     bio: profile.bio || "This Beacon profile is still being filled out.",
     avatar: profile.avatar || "",
-    featuredCard: profile.favorite_set || "Featured card not set yet",
-    profileTheme: profile.profile_theme || "Beacon Dark",
     profileAccentColor: profile.profile_accent_color || "#2563EB",
     profileBanner: profile.profile_banner || "",
-    profileLayout: profile.profile_layout || "Classic",
     profileTagline: profile.profile_tagline || "",
   };
 }
@@ -47,31 +44,59 @@ function normalizeStoreEvent(event) {
 function SharedBinders({ id }) {
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     let active = true;
-    sharedCards(id).then(data => { if (active) setRows(data); })
-      .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+    sharedCards(id)
+      .then((data) => {
+        if (active) setRows(data);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [id]);
+
   if (failed) return <p role="alert">Shared binders could not load. Refresh to try again.</p>;
   if (!rows) return <p>Loading shared binders…</p>;
+
   const groups = new Map();
   for (const row of rows) {
     if (!groups.has(row.binder_name)) groups.set(row.binder_name, []);
     if (row.card_id != null) groups.get(row.binder_name).push(row);
   }
   if (!groups.size) return null;
-  return <section>
-    <h2>Shared binders</h2>
-    {[...groups].map(([name, cards]) => <details key={name} className="shared-binder">
-      <summary>{name} · {cards.length} {cards.length === 1 ? "card" : "cards"}</summary>
-      <div>{cards.map(card => <article key={card.card_id}>
-        {card.image && <img loading="lazy" referrerPolicy="no-referrer" src={card.image} alt={card.name} />}
-        <strong>{card.name}</strong>
-        <p>{[card.set_name, card.card_number].filter(Boolean).join(" · ")}</p>
-      </article>)}</div>
-    </details>)}
-  </section>;
+
+  return (
+    <section className="bc-section">
+      <h3>Shared Binders</h3>
+      {[...groups].map(([name, cards]) => (
+        <details key={name} className="bc-shared-binder">
+          <summary>
+            {name} · {cards.length} {cards.length === 1 ? "card" : "cards"}
+          </summary>
+          <div className="bc-shared-cards">
+            {cards.map((card) => (
+              <article key={card.card_id}>
+                {card.image && (
+                  <img
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    src={card.image}
+                    alt={card.name}
+                  />
+                )}
+                <strong>{card.name}</strong>
+                <span>{[card.set_name, card.card_number].filter(Boolean).join(" · ")}</span>
+              </article>
+            ))}
+          </div>
+        </details>
+      ))}
+    </section>
+  );
 }
 
 function CommunityProfile() {
@@ -83,8 +108,10 @@ function CommunityProfile() {
   const {
     savedEvents,
     savedShops,
+    followedCollectors,
     toggleSavedEvent,
     toggleSavedStore,
+    toggleFollowCollector,
   } = useContext(UserPreferencesContext);
 
   useEffect(() => {
@@ -94,7 +121,6 @@ function CommunityProfile() {
 
       try {
         const publicProfile = await getPublicProfile(profileId);
-
         if (!publicProfile) {
           setMessage("This Beacon profile could not be found.");
           setIsLoading(false);
@@ -120,7 +146,7 @@ function CommunityProfile() {
 
   if (isLoading) {
     return (
-      <div>
+      <div className="bc-profile-shell">
         <PageHeader
           label="BEACON COMMUNITY"
           title="Loading profile"
@@ -132,13 +158,12 @@ function CommunityProfile() {
 
   if (!profile) {
     return (
-      <div>
+      <div className="bc-profile-shell">
         <PageHeader
           label="BEACON COMMUNITY"
           title="Profile Not Found"
           description={message || "This public profile does not exist yet."}
         />
-
         <Link className="secondary-button" to="/community">
           Back to Community
         </Link>
@@ -147,146 +172,126 @@ function CommunityProfile() {
   }
 
   const isStoreSaved = savedShops.includes(profile.id);
-  const themeClass = profile.profileTheme.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const layoutClass = profile.profileLayout.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const communitySignals = profile.isStore
-    ? [
-        { label: "Events", value: storeEvents.length },
-        { label: "Saved", value: isStoreSaved ? "Yes" : "Not Yet" },
-        { label: "Location", value: profile.location },
-      ]
-    : [
-        { label: "Collects", value: profile.favoriteTcg },
-        { label: "Featured", value: profile.featuredCard },
-        { label: "Location", value: profile.location },
-      ];
+  const isFollowing = followedCollectors.includes(profile.id);
 
   return (
-    <div>
+    <div className="bc-profile-shell">
       <PageHeader
         label={profile.isStore ? "STORE PROFILE" : "COLLECTOR PROFILE"}
         title={profile.name}
         description={
           profile.isStore
-            ? "View this shop's Beacon profile, public events, and community details."
-            : "View this collector's Beacon profile, collecting style, and community details."
+            ? "View this shop's profile, public events, and shared binders."
+            : "View this collector's profile and shared binders."
         }
       />
 
       {message && <p className="auth-message">{message}</p>}
 
       <section
-        className={`collector-detail-card community-profile-card theme-${themeClass} layout-${layoutClass}`}
-        style={{ "--profile-accent": profile.profileAccentColor }}
+        className="bc-profile-card"
+        style={{ "--bc-accent": profile.profileAccentColor }}
       >
-        {profile.profileBanner && (
-          <div
-            className="community-profile-banner"
-            style={{ backgroundImage: `url(${profile.profileBanner})` }}
-          >
+        <div className="bc-profile-banner">
+          {profile.profileBanner && (
             <img src={profile.profileBanner} alt="Profile banner" />
-          </div>
-        )}
-
-        <div className="collector-detail-hero">
-          <div className="collector-avatar">
-            {profile.avatar ? (
-              <img src={profile.avatar} alt={profile.name} />
-            ) : (
-              <span>{profile.name.charAt(0)}</span>
-            )}
-          </div>
-
-          <div>
-            <p className="page-label">
-              {profile.isStore
-                ? "BEACON STORE"
-                : profile.favoriteTcg + " COLLECTOR"}
-            </p>
-            <h2>{profile.name}</h2>
-            {profile.profileTagline && (
-              <p className="community-profile-tagline">{profile.profileTagline}</p>
-            )}
-            <p>{profile.bio}</p>
-          </div>
-        </div>
-
-        <div className="community-signal-strip">
-          {communitySignals.map((signal) => (
-            <div key={signal.label}>
-              <span>{signal.label}</span>
-              <strong>{signal.value}</strong>
-            </div>
-          ))}
-        </div>
-
-        <div className="collector-detail-stats">
-          <div>
-            <span>{profile.isStore ? "Shop Type" : "Favorite TCG"}</span>
-            <strong>{profile.favoriteTcg}</strong>
-          </div>
-
-          <div>
-            <span>{profile.isStore ? "Store Since" : "Collector Since"}</span>
-            <strong>{profile.collectorSince}</strong>
-          </div>
-
-          <div>
-            <span>Location</span>
-            <strong>{profile.location}</strong>
-          </div>
-        </div>
-
-        <div className="collector-detail-stats community-profile-wide-stats">
-          <div>
-            <span>{profile.isStore ? "Known For" : "Featured"}</span>
-            <strong>{profile.featuredCard}</strong>
-          </div>
-
-          <div>
-            <span>Account Type</span>
-            <strong>{profile.accountType}</strong>
-          </div>
-
-          {profile.isStore && (
-            <div>
-              <span>Posted Events</span>
-              <strong>{storeEvents.length}</strong>
-            </div>
           )}
         </div>
 
-        <div className="collector-detail-actions">
-          <button
-            className={isStoreSaved ? "secondary-button" : "primary-button"}
-            type="button"
-            onClick={() => toggleSavedStore(profile.id)}
-          >
-            {profile.isStore
-              ? isStoreSaved
-                ? "Saved Shop"
-                : "Save Shop"
-              : "Follow Collector"}
-          </button>
+        <div className="bc-profile-body">
+          <div className="bc-profile-header">
+            <div className="bc-profile-identity">
+              <div className="bc-profile-avatar">
+                {profile.avatar ? (
+                  <img src={profile.avatar} alt={profile.name} />
+                ) : (
+                  <span>{profile.name.charAt(0).toUpperCase()}</span>
+                )}
+              </div>
 
-          {profile.isStore && storeEvents.length > 0 && (
-            <a className="secondary-button" href="#store-events">
-              View Events
-            </a>
-          )}
+              <div className="bc-profile-name-block">
+                <p className="bc-profile-eyebrow">
+                  {profile.isStore
+                    ? "BEACON STORE"
+                    : `${profile.favoriteTcg} COLLECTOR`}
+                </p>
+                <h2>{profile.name}</h2>
+                {profile.profileTagline && (
+                  <p className="bc-profile-tagline">{profile.profileTagline}</p>
+                )}
+              </div>
+            </div>
 
-          <Link className="secondary-button" to="/community">
-            Back to Community
-          </Link>
+            <div className="bc-profile-actions">
+              <button
+                className={
+                  (profile.isStore ? isStoreSaved : isFollowing)
+                    ? "secondary-button"
+                    : "primary-button"
+                }
+                type="button"
+                onClick={() =>
+                  profile.isStore
+                    ? toggleSavedStore(profile.id)
+                    : toggleFollowCollector(profile.id)
+                }
+              >
+                {profile.isStore
+                  ? isStoreSaved
+                    ? "Saved Shop"
+                    : "Save Shop"
+                  : isFollowing
+                    ? "Following"
+                    : "Follow Collector"}
+              </button>
+              <Link className="secondary-button" to="/community">
+                Back
+              </Link>
+            </div>
+          </div>
+
+          <p className="bc-profile-bio">{profile.bio}</p>
+
+          <div className="bc-profile-meta">
+            <span>
+              <strong>{profile.location}</strong>
+            </span>
+            <span>
+              {profile.isStore ? "Store since" : "Collecting since"}{" "}
+              <strong>{profile.collectorSince}</strong>
+            </span>
+          </div>
+
+          <div className="bc-profile-stats">
+            <div className="bc-stat-tile">
+              <span>Account</span>
+              <strong>{profile.accountType}</strong>
+            </div>
+            <div className="bc-stat-tile">
+              <span>{profile.isStore ? "Shop Focus" : "Favorite TCG"}</span>
+              <strong>{profile.favoriteTcg}</strong>
+            </div>
+            <div className="bc-stat-tile">
+              <span>{profile.isStore ? "Known For" : "Favorite Set"}</span>
+              <strong>{profile.favoriteSet}</strong>
+            </div>
+            {profile.isStore && (
+              <div className="bc-stat-tile">
+                <span>Events</span>
+                <strong>{storeEvents.length}</strong>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       <SharedBinders key={profile.id} id={profile.id} />
+
       {profile.isStore && (
-        <section className="community-events-section" id="store-events">
-          <div className="section-header">
+        <section className="bc-section" id="store-events">
+          <div className="bc-section-head">
             <div>
-              <h2>Public Events</h2>
+              <h3>Public Events</h3>
               <p>Card shows, trade nights, and shop events posted by this store.</p>
             </div>
           </div>
@@ -295,7 +300,6 @@ function CommunityProfile() {
             <div className="community-events-grid">
               {storeEvents.map((event) => {
                 const isSaved = savedEvents.includes(event.id);
-
                 return (
                   <CommunityCard
                     key={event.id}
@@ -313,9 +317,8 @@ function CommunityProfile() {
               })}
             </div>
           ) : (
-            <div className="profile-empty-note">
-              <p>No public events yet.</p>
-              <span>This store has not posted any events.</span>
+            <div className="bc-empty-note">
+              No public events yet. This store has not posted any events.
             </div>
           )}
         </section>

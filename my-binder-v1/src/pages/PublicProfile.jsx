@@ -5,9 +5,7 @@ import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
 import { getProfile } from "../services/profileService";
 import PageHeader from "../ui/PageHeader";
-
-import "../styles/publicProfile.css";
-
+import "../styles/profileClean.css";
 
 const defaultProfile = {
   username: "Beacon Collector",
@@ -19,19 +17,13 @@ const defaultProfile = {
   bio: "Collecting since I was a kid. Always looking for vintage holos.",
   avatar: "",
   featuredCardId: "",
-  profileTheme: "Beacon Dark",
   profileAccentColor: "#2563EB",
   profileBanner: "",
-  profileLayout: "Classic",
   profileTagline: "",
-  profileTileColors: {},
-  profileTileTextColors: {},
 };
 
 function toAppProfile(profile) {
-  if (!profile) {
-    return defaultProfile;
-  }
+  if (!profile) return defaultProfile;
 
   return {
     ...defaultProfile,
@@ -44,22 +36,12 @@ function toAppProfile(profile) {
     bio: profile.bio || defaultProfile.bio,
     avatar: profile.avatar || "",
     featuredCardId: profile.featured_card_id || "",
-    profileTheme: profile.profile_theme || profile.profileTheme || defaultProfile.profileTheme,
     profileAccentColor:
       profile.profile_accent_color ||
       profile.profileAccentColor ||
       defaultProfile.profileAccentColor,
     profileBanner: profile.profile_banner || profile.profileBanner || "",
-    profileLayout: profile.profile_layout || profile.profileLayout || defaultProfile.profileLayout,
     profileTagline: profile.profile_tagline || profile.profileTagline || "",
-    profileTileColors:
-      profile.profileTileColors ||
-      profile.profile_tile_colors ||
-      defaultProfile.profileTileColors,
-    profileTileTextColors:
-      profile.profileTileTextColors ||
-      profile.profile_tile_text_colors ||
-      defaultProfile.profileTileTextColors,
   };
 }
 
@@ -73,22 +55,16 @@ function PublicProfile() {
 
   useEffect(() => {
     async function loadSupabaseProfile() {
-      if (!user) {
-        return;
-      }
-
+      if (!user) return;
       try {
         const supabaseProfile = await getProfile(user.id);
-
         if (supabaseProfile) {
-          const appProfile = toAppProfile(supabaseProfile);
-          setCollectorProfile(appProfile);
+          setCollectorProfile(toAppProfile(supabaseProfile));
         }
       } catch {
-        // Keep the public preview usable even if Supabase profile loading fails.
+        // Keep preview usable if Supabase profile fetch fails.
       }
     }
-
     loadSupabaseProfile();
   }, [user]);
 
@@ -96,11 +72,7 @@ function PublicProfile() {
     if (card.status === "Wishlist") return "Wishlist";
     if (card.primaryBinder) return card.primaryBinder;
     if (card.binder) return card.binder;
-
-    if (card.gradingCompany && card.gradingCompany !== "Raw") {
-      return "Graded Collection";
-    }
-
+    if (card.gradingCompany && card.gradingCompany !== "Raw") return "Graded Collection";
     return "Main Collection";
   }
 
@@ -116,79 +88,48 @@ function PublicProfile() {
     ) {
       return getPrimaryBinder(card) === binderName;
     }
-
     return getExtraBinders(card).includes(binderName);
   }
 
   function isPublicBinder(binderName) {
     const visibility = getBinderVisibility(binderName);
-
     return (
       visibility === BINDER_VISIBILITY.PUBLIC ||
       visibility === BINDER_VISIBILITY.TRADE_VISIBLE
     );
   }
 
-  const ownedCards = cards.filter((card) => {
-    return getPrimaryBinder(card) !== "Wishlist";
-  });
+  const ownedCards = cards.filter((card) => getPrimaryBinder(card) !== "Wishlist");
 
   const cardTypeCounts = ownedCards.reduce((counts, card) => {
     const cardType = card.cardType || "Pokémon";
-
-    return {
-      ...counts,
-      [cardType]: (counts[cardType] || 0) + 1,
-    };
+    return { ...counts, [cardType]: (counts[cardType] || 0) + 1 };
   }, {});
 
   const collectionMix = Object.entries(cardTypeCounts)
-    .map(([type, count]) => {
-      return { type, count };
-    })
+    .map(([type, count]) => ({ type, count }))
     .sort((a, b) => b.count - a.count);
 
-  const topCardType = collectionMix[0]?.type || "No cards yet";
+  const topCardType = collectionMix[0]?.type || "None yet";
 
-  const publicBinders = binders
-    .filter(isPublicBinder)
-    .map((binderName) => {
-      const binderCards = cards.filter((card) => {
-        return cardBelongsToBinder(card, binderName);
-      });
-
-      return {
-        name: binderName,
-        cardCount: binderCards.length,
-        visibility: getBinderVisibility(binderName),
-        previewCards: binderCards.slice(0, 3),
-      };
-    });
-
-  const selectedFeaturedCard = ownedCards.find((card) => {
-    return String(card.id) === String(collectorProfile.featuredCardId);
+  const publicBinders = binders.filter(isPublicBinder).map((binderName) => {
+    const binderCards = cards.filter((card) => cardBelongsToBinder(card, binderName));
+    return {
+      name: binderName,
+      cardCount: binderCards.length,
+      visibility: getBinderVisibility(binderName),
+      previewCards: binderCards.slice(0, 3),
+    };
   });
 
-  const featuredCard = selectedFeaturedCard || ownedCards[0];
+  const featuredCard =
+    ownedCards.find((card) => String(card.id) === String(collectorProfile.featuredCardId)) ||
+    ownedCards[0];
 
   const isStoreAccount = collectorProfile.accountType === "Store";
 
-  function getProfileTileStyle(tileKey) {
-    const tileColor = collectorProfile.profileTileColors?.[tileKey];
-    const textColor = collectorProfile.profileTileTextColors?.[tileKey];
-
-    if (!tileColor && !textColor) {
-      return undefined;
-    }
-
-    return {
-      ...(tileColor ? { "--profile-tile-color": tileColor } : {}),
-      ...(textColor ? { "--profile-tile-text-color": textColor } : {}),
-    };
-  }
-
   return (
-    <div>
+    <div className="bc-profile-shell">
       <PageHeader
         label="PUBLIC PROFILE"
         title={collectorProfile.username}
@@ -200,186 +141,162 @@ function PublicProfile() {
       />
 
       <section
-        className={`public-profile-card themed-public-profile theme-${collectorProfile.profileTheme
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")} layout-${collectorProfile.profileLayout
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")}`}
-        style={{ "--profile-accent": collectorProfile.profileAccentColor }}
+        className="bc-profile-card"
+        style={{ "--bc-accent": collectorProfile.profileAccentColor }}
       >
-        {collectorProfile.profileBanner && (
-          <div
-            className="public-profile-banner"
-            style={{ backgroundImage: `url(${collectorProfile.profileBanner})` }}
-          >
+        <div className="bc-profile-banner">
+          {collectorProfile.profileBanner && (
             <img src={collectorProfile.profileBanner} alt="Profile banner" />
-          </div>
-        )}
-
-        <div className="public-profile-hero">
-          <div className="collector-avatar">
-            {collectorProfile.avatar ? (
-              <img
-                src={collectorProfile.avatar}
-                alt={collectorProfile.username}
-              />
-            ) : (
-              <span>{collectorProfile.username.charAt(0)}</span>
-            )}
-          </div>
-
-          <div>
-            <p className="page-label">
-              {isStoreAccount
-                ? "STORE / SHOP"
-                : `${collectorProfile.favoriteTcg} COLLECTOR`}
-            </p>
-            <h2>{collectorProfile.username}</h2>
-            {collectorProfile.profileTagline && (
-              <p className="profile-tagline">{collectorProfile.profileTagline}</p>
-            )}
-            <p>"{collectorProfile.bio}"</p>
-          </div>
+          )}
         </div>
 
-        <div className="collector-profile-stats">
-          <div style={getProfileTileStyle("accountType")}>
-            <span>Account Type</span>
-            <strong>{collectorProfile.accountType}</strong>
-          </div>
+        <div className="bc-profile-body">
+          <div className="bc-profile-header">
+            <div className="bc-profile-identity">
+              <div className="bc-profile-avatar">
+                {collectorProfile.avatar ? (
+                  <img src={collectorProfile.avatar} alt={collectorProfile.username} />
+                ) : (
+                  <span>{collectorProfile.username.charAt(0).toUpperCase()}</span>
+                )}
+              </div>
 
-          <div style={getProfileTileStyle("collectorSince")}>
-            <span>{isStoreAccount ? "Store Since" : "Collector Since"}</span>
-            <strong>{collectorProfile.collectorSince}</strong>
-          </div>
-
-          <div style={getProfileTileStyle("favoriteSet")}>
-            <span>Favorite Set</span>
-            <strong>{collectorProfile.favoriteSet}</strong>
-          </div>
-
-          <div style={getProfileTileStyle("topCardType")}>
-            <span>Top Card Type</span>
-            <strong>{topCardType}</strong>
-          </div>
-
-          <div style={getProfileTileStyle("ownedCollection")}>
-            <span>Owned Cards</span>
-            <strong>{ownedCards.length}</strong>
-          </div>
-
-          <div style={getProfileTileStyle("publicBinders")}>
-            <span>Public Binders</span>
-            <strong>{publicBinders.length}</strong>
-          </div>
-        </div>
-
-        {collectionMix.length > 0 && (
-          <div className="public-collection-mix">
-            <div className="section-header">
-              <div>
-                <h3>Collection Mix</h3>
-                <p>
+              <div className="bc-profile-name-block">
+                <p className="bc-profile-eyebrow">
                   {isStoreAccount
-                    ? "Card types this shop shares publicly."
-                    : "Card types this collector shares publicly."}
+                    ? "STORE / SHOP"
+                    : `${collectorProfile.favoriteTcg} COLLECTOR`}
                 </p>
+                <h2>{collectorProfile.username}</h2>
+                {collectorProfile.profileTagline && (
+                  <p className="bc-profile-tagline">{collectorProfile.profileTagline}</p>
+                )}
               </div>
             </div>
 
-            <div className="public-mix-list">
-              {collectionMix.map((item) => (
-                <div key={item.type}>
-                  <span>{item.type}</span>
-                  <strong>{item.count}</strong>
-                </div>
-              ))}
+            <div className="bc-profile-actions">
+              <Link className="secondary-button" to="/profile">
+                Back to Profile
+              </Link>
             </div>
           </div>
-        )}
 
-        {featuredCard && (
-          <Link
-            className="collector-featured-card"
-            to={`/collection/${featuredCard.id}`}
-          >
-            <div className="collector-featured-image">
+          <p className="bc-profile-bio">{collectorProfile.bio}</p>
+
+          <div className="bc-profile-meta">
+            <span>
+              <strong>{collectorProfile.location || "Online"}</strong>
+            </span>
+            <span>
+              Favorite Set: <strong>{collectorProfile.favoriteSet || "Not set"}</strong>
+            </span>
+            <span>
+              {isStoreAccount ? "Store since" : "Collecting since"}{" "}
+              <strong>{collectorProfile.collectorSince}</strong>
+            </span>
+          </div>
+
+          <div className="bc-profile-stats">
+            <div className="bc-stat-tile">
+              <span>Account</span>
+              <strong>{collectorProfile.accountType}</strong>
+            </div>
+            <div className="bc-stat-tile">
+              <span>Owned Cards</span>
+              <strong>{ownedCards.length}</strong>
+            </div>
+            <div className="bc-stat-tile">
+              <span>Public Binders</span>
+              <strong>{publicBinders.length}</strong>
+            </div>
+            <div className="bc-stat-tile">
+              <span>Top TCG</span>
+              <strong>{topCardType}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {collectionMix.length > 0 && (
+        <section className="bc-section">
+          <h3>Collection Mix</h3>
+          <div className="bc-mix-pills">
+            {collectionMix.map((item) => (
+              <span className="bc-mix-pill" key={item.type}>
+                {item.type} <strong>{item.count}</strong>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {featuredCard && (
+        <section className="bc-section">
+          <h3>Featured Card</h3>
+          <Link className="bc-featured-card" to={`/collection/${featuredCard.id}`}>
+            <div className="bc-featured-thumb">
               {featuredCard.image ? (
                 <img src={featuredCard.image} alt={featuredCard.name} />
               ) : (
                 <span>{featuredCard.name}</span>
               )}
             </div>
-
             <div>
-              <span className="page-label">FEATURED CARD</span>
-              <h3>{featuredCard.name}</h3>
+              <h4>{featuredCard.name}</h4>
               <p>{featuredCard.set || "Unknown Set"}</p>
-              <strong>{featuredCard.cardType || "Pokémon"}</strong>
+              <p>{featuredCard.cardType || "Pokémon"}</p>
             </div>
           </Link>
-        )}
+        </section>
+      )}
 
-        <div className="public-binders-preview">
-          <div className="section-header">
-            <div>
-              <h3>Featured Binders</h3>
-              <p>
-                {isStoreAccount
-                  ? "Binders this shop has chosen to share."
-                  : "Binders this collector has chosen to share."}
-              </p>
-            </div>
+      <section className="bc-section">
+        <div className="bc-section-head">
+          <div>
+            <h3>Featured Binders</h3>
+            <p>
+              {isStoreAccount
+                ? "Binders this shop has chosen to share."
+                : "Binders this collector has chosen to share."}
+            </p>
           </div>
-
-          {publicBinders.length > 0 ? (
-            <div className="public-binder-card-grid">
-              {publicBinders.map((binder) => (
-                <Link
-                  key={binder.name}
-                  className="public-binder-card"
-                  to={`/binder?view=${encodeURIComponent(binder.name)}`}
-                >
-                  <div className="public-binder-card-header">
-                    <span className="public-binder-badge">
-                      {binder.visibility}
-                    </span>
-
-                    <h3>{binder.name}</h3>
-                    <p>{binder.cardCount} cards</p>
-                  </div>
-
-                  <div className="public-binder-preview-row">
-                    {binder.previewCards.length > 0 ? (
-                      binder.previewCards.map((card) => (
-                        <div className="public-binder-preview-card" key={card.id}>
-                          {card.image ? (
-                            <img src={card.image} alt={card.name} />
-                          ) : (
-                            <span>{card.name}</span>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="public-binder-empty-preview">
-                        No cards yet
-                      </div>
-                    )}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="profile-empty-note">
-              <p>No public binders yet.</p>
-              <span>
-                {isStoreAccount
-                  ? "This shop has not shared any binders."
-                  : "This collector has not shared any binders."}
-              </span>
-            </div>
-          )}
         </div>
+
+        {publicBinders.length > 0 ? (
+          <div className="bc-binder-grid">
+            {publicBinders.map((binder) => (
+              <Link
+                key={binder.name}
+                className="bc-binder-card"
+                to={`/binder?view=${encodeURIComponent(binder.name)}`}
+              >
+                <span className="bc-binder-badge">{binder.visibility}</span>
+                <strong>{binder.name}</strong>
+                <span>{binder.cardCount} {binder.cardCount === 1 ? "card" : "cards"}</span>
+
+                <div className="bc-binder-thumbs">
+                  {binder.previewCards.length > 0 ? (
+                    binder.previewCards.map((card) => (
+                      <div className="bc-binder-thumb" key={card.id}>
+                        {card.image ? (
+                          <img src={card.image} alt={card.name} />
+                        ) : (
+                          <span>{card.name}</span>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="bc-binder-thumb">Empty</div>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="bc-empty-note">
+            No public binders yet. Set a binder to Public or Trade Visible on the Binders page.
+          </div>
+        )}
       </section>
     </div>
   );
