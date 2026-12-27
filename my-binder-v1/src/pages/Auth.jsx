@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { supabase } from "../lib/supabaseClient";
 import { getProfile } from "../services/profileService";
+import DeleteAccount from "../components/DeleteAccount";
 import PageHeader from "../ui/PageHeader";
 
 const authFeatures = [
@@ -33,15 +34,20 @@ const accountNextSteps = [
 ];
 
 function Auth() {
-  const { user, authLoading } = useContext(AuthContext);
+  const { user, authLoading, recovering, setRecovering, linkFailed } = useContext(AuthContext);
 
-  const [authMode, setAuthMode] = useState("signup");
+  const [authMode, setAuthMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
   const [confirmAccountPassword, setConfirmAccountPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(linkFailed ?
+    "That email link is invalid or expired. Request a new reset email or enter the latest code." : "");
+  const [code, setCode] = useState("");
+  const [showCode, setShowCode] = useState(linkFailed);
+  const [nonce, setNonce] = useState("");
+  const [verifyChange, setVerifyChange] = useState(false);
   const [profile, setProfile] = useState(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -95,7 +101,7 @@ function Auth() {
       return false;
     }
 
-    if (password.length < 8) {
+    if (isSignup && password.length < 8) {
       setMessage("Your password needs to be at least 8 characters.");
       return false;
     }
@@ -196,7 +202,30 @@ function Auth() {
       return;
     }
 
-    setMessage("Check your email for a password setup link.");
+    setShowCode(true);
+    setMessage("Check your newest reset email. Use its code here or open its link once.");
+  }
+
+  async function verifyCode() {
+    if (!getCleanEmail() || !code.trim()) {
+      setMessage("Enter your email and the code from your latest reset email.");
+      return;
+    }
+    setIsSending(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: getCleanEmail(), token: code.trim(), type: "recovery",
+      });
+      if (error || !data.session) {
+        setMessage("Code invalid or expired. Request a new reset email and use only its code.");
+        return;
+      }
+      setRecovering(true);
+    } catch {
+      setMessage("Could not verify the code. Check your connection.");
+    } finally {
+      setIsSending(false);
+    }
   }
 
   async function handleUpdatePassword(event) {
@@ -215,17 +244,27 @@ function Auth() {
     setIsUpdatingPassword(true);
     setMessage("");
 
-    const { error } = await supabase.auth.updateUser({
-      password: accountPassword,
-    });
-
-    setIsUpdatingPassword(false);
-
-    if (error) {
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: accountPassword,
+        ...(verifyChange ? { nonce: nonce.trim() } : {}),
+      });
+      if (error?.code === "reauthentication_needed") {
+        const result = await supabase.auth.reauthenticate();
+        if (result.error) throw result.error;
+        setVerifyChange(true);
+        setMessage("Enter the verification code sent to your email and submit again.");
+        return;
+      }
+      if (error) throw error;
+    } catch (error) {
       setMessage(error.message);
       return;
+    } finally {
+      setIsUpdatingPassword(false);
     }
-
+    setVerifyChange(false);
+    setNonce("");
     setAccountPassword("");
     setConfirmAccountPassword("");
     setMessage("Password updated. You can now sign in with email and password.");
@@ -249,6 +288,56 @@ function Auth() {
   }
 
   if (user) {
+    const passwordPanel = <>
+      <form className="account-password-panel" onSubmit={handleUpdatePassword}>
+            <div>
+              <p className="page-label">PASSWORD</p>
+              <h3>Set or change your password for {user.email}</h3>
+              <p>
+                If you signed in with an email link, create a password here so
+                you can sign in normally next time.
+              </p>
+            </div>
+
+            <label className="auth-field">
+              <span>New password</span>
+              <input
+                type="password"
+                placeholder="At least 8 characters"
+                value={accountPassword}
+                onChange={(event) => setAccountPassword(event.target.value)}
+                autoComplete="new-password"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>Confirm new password</span>
+              <input
+                type="password"
+                placeholder="Re-enter your new password"
+                value={confirmAccountPassword}
+                onChange={(event) => setConfirmAccountPassword(event.target.value)}
+                autoComplete="new-password"
+              />
+            </label>
+
+            {verifyChange && <label className="auth-field">Verification code
+              <input autoComplete="one-time-code" value={nonce} onChange={e => setNonce(e.target.value)} required />
+            </label>}
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={isUpdatingPassword}
+            >
+              {isUpdatingPassword ? "Updating Password..." : "Update Password"}
+            </button>
+          </form>
+      {message && <p className="auth-message" role="status">{message}</p>}
+    </>;
+    if (recovering) return <div className="auth-card">
+      {passwordPanel}
+      <button type="button" onClick={() => { setRecovering(false); window.location.replace("/auth"); }}>Back to account</button>
+    </div>;
     return (
       <div>
         <PageHeader
@@ -311,6 +400,7 @@ function Auth() {
             </button>
           </div>
 
+          {passwordPanel}
           <section className="account-next-steps">
             <div>
               <p className="page-label">NEXT STEPS</p>
@@ -328,48 +418,7 @@ function Auth() {
             </div>
           </section>
 
-          <form className="account-password-panel" onSubmit={handleUpdatePassword}>
-            <div>
-              <p className="page-label">PASSWORD</p>
-              <h3>Set or change your password</h3>
-              <p>
-                If you signed in with an email link, create a password here so
-                you can sign in normally next time.
-              </p>
-            </div>
-
-            <label className="auth-field">
-              <span>New password</span>
-              <input
-                type="password"
-                placeholder="At least 8 characters"
-                value={accountPassword}
-                onChange={(event) => setAccountPassword(event.target.value)}
-                autoComplete="new-password"
-              />
-            </label>
-
-            <label className="auth-field">
-              <span>Confirm new password</span>
-              <input
-                type="password"
-                placeholder="Re-enter your new password"
-                value={confirmAccountPassword}
-                onChange={(event) => setConfirmAccountPassword(event.target.value)}
-                autoComplete="new-password"
-              />
-            </label>
-
-            <button
-              className="primary-button"
-              type="submit"
-              disabled={isUpdatingPassword}
-            >
-              {isUpdatingPassword ? "Updating Password..." : "Update Password"}
-            </button>
-          </form>
-
-          {message && <p className="auth-message">{message}</p>}
+          <DeleteAccount />
         </div>
       </div>
     );
@@ -494,6 +543,14 @@ function Auth() {
             </button>
           )}
 
+          {!isSignup && (showCode ? <div>
+            <label className="auth-field">Password reset code
+              <input autoComplete="one-time-code" inputMode="numeric" value={code}
+                onChange={e => setCode(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!isSending) verifyCode(); } }} />
+            </label>
+            <button type="button" disabled={isSending} onClick={verifyCode}>Verify reset code</button>
+          </div> : <button type="button" className="auth-link-button" onClick={() => setShowCode(true)}>I have a reset code</button>)}
           <button
             className="auth-link-button"
             type="button"

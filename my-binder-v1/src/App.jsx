@@ -25,14 +25,15 @@ import { getProfile } from "./services/profileService";
 import "./App.css";
 
 function App() {
-  const { user, authLoading } = useContext(AuthContext);
+  const { user, authLoading, recovering } = useContext(AuthContext);
+  const userId = user?.id;
   const [profileFailed, setProfileFailed] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
   const [isCheckingProfile, setIsCheckingProfile] = useState(true);
 
   useEffect(() => {
     async function checkProfile() {
-      if (!user) {
+      if (!userId) {
         setHasProfile(false);
         setIsCheckingProfile(false);
         return;
@@ -41,7 +42,7 @@ function App() {
       setIsCheckingProfile(true);
 
       try {
-        const profile = await getProfile(user.id);
+        const profile = await getProfile(userId);
         setProfileFailed(false);
         setHasProfile(Boolean(profile));
       } catch {
@@ -52,7 +53,9 @@ function App() {
     }
 
     checkProfile();
-  }, [user]);
+  }, [userId]);
+
+  if (recovering && user) return <main className="app-auth-shell"><Auth /></main>;
 
   if (authLoading) {
     return (

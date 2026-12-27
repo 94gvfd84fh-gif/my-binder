@@ -3,7 +3,12 @@ import { supabase } from "../lib/supabaseClient";
 
 export const AuthContext = createContext();
 
+const linkFailed = [window.location.search, window.location.hash].some(part =>
+  new URLSearchParams(part.slice(1)).has("error")
+);
+
 function AuthProvider({ children }) {
+  const [recovering, setRecovering] = useState(false);
   const [user, setUser] = useState(null);
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -25,6 +30,8 @@ function AuthProvider({ children }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      if (_event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (!currentSession) setRecovering(false);
       setSession(currentSession || null);
       setUser(currentSession?.user || null);
       setAuthLoading(false);
@@ -36,7 +43,7 @@ function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider key={user?.id || "guest"} value={{ user, session, authLoading }}>
+    <AuthContext.Provider key={user?.id || "guest"} value={{ user, session, authLoading, recovering, setRecovering, linkFailed }}>
       {children}
     </AuthContext.Provider>
   );

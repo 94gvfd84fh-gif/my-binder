@@ -1,22 +1,10 @@
+import Logo from "./Logo";
 import { NavLink } from "react-router-dom";
 
 function Sidebar() {
   return (
     <aside className="sidebar">
-      <div className="logo beacon-brand-lockup">
-        <div className="beacon-logo-mark" aria-hidden="true">
-          <span className="beacon-logo-letter">B</span>
-          <span className="beacon-lighthouse"></span>
-          <span className="beacon-beam beacon-beam-one"></span>
-          <span className="beacon-beam beacon-beam-two"></span>
-        </div>
-
-        <h1>
-          <span>Beacon Collect</span>
-        </h1>
-
-        <p>A Home for Collectors.</p>
-      </div>
+      <Logo />
 
       <nav>
         <NavLink to="/">🏠 Dashboard</NavLink>

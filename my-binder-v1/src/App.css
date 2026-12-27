@@ -4139,127 +4139,20 @@ body {
 }
 
 .beacon-brand-lockup h1 {
-  font-size: 26px;
-  letter-spacing: 0;
+  color: white;
+  font-size: 25px;
+  letter-spacing: -0.035em;
 }
 
-.beacon-brand-lockup p,
-.logo p {
-  color: var(--brand-text);
-  opacity: 0.72;
+.beacon-brand-lockup p {
+  opacity: 0.8;
 }
 
 .beacon-logo-mark {
-  position: relative;
+  display: block;
   width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto 16px;
-  overflow: hidden;
-  border: 1px solid rgba(226, 232, 240, 0.16);
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 38% 24%, rgba(255, 255, 255, 0.2), transparent 20%),
-    linear-gradient(145deg, #172235, #0d1117 62%);
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.36);
-}
-
-.beacon-logo-letter {
-  position: relative;
-  z-index: 3;
-  color: var(--brand-white);
-  font-size: 44px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -6px;
-  transform: translateX(-5px);
-}
-
-.beacon-lighthouse {
-  position: absolute;
-  z-index: 4;
-  left: 22px;
-  bottom: 12px;
-  width: 15px;
-  height: 31px;
-  background: linear-gradient(180deg, #f8fafc 0 17%, #0d1117 17% 100%);
-  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
-}
-
-.beacon-lighthouse::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: -7px;
-  width: 23px;
-  height: 8px;
-  background: var(--brand-white);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.beacon-lighthouse::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 13px;
-  width: 5px;
-  height: 8px;
-  border-radius: 999px 999px 0 0;
-  background: var(--brand-white);
-}
-
-.beacon-beam {
-  position: absolute;
-  z-index: 2;
-  left: 35px;
-  width: 46px;
-  height: 15px;
-  transform-origin: left center;
-  background: linear-gradient(90deg, rgba(6, 182, 212, 0.95), rgba(37, 99, 235, 0.55), transparent);
-  clip-path: polygon(0 25%, 100% 0, 100% 100%, 0 75%);
-}
-
-.beacon-beam-one {
-  top: 25px;
-  transform: rotate(-9deg);
-}
-
-.beacon-beam-two {
-  top: 32px;
-  opacity: 0.78;
-  transform: rotate(8deg);
-}
-
-.beacon-logo-large {
-  width: 112px;
-  height: 112px;
-  border-radius: 28px;
-}
-
-.beacon-logo-large .beacon-logo-letter {
-  font-size: 78px;
-}
-
-.beacon-logo-large .beacon-lighthouse {
-  left: 39px;
-  bottom: 20px;
-  width: 26px;
-  height: 54px;
-}
-
-.beacon-logo-large .beacon-beam {
-  left: 60px;
-  width: 78px;
-  height: 25px;
-}
-
-.beacon-logo-large .beacon-beam-one {
-  top: 43px;
-}
-
-.beacon-logo-large .beacon-beam-two {
-  top: 55px;
+  height: auto;
+  margin: 0 auto 14px;
 }
 
 nav a:hover,
@@ -4350,38 +4243,6 @@ nav a.active {
   place-items: center;
 }
 
-.beacon-logo-hero {
-  width: min(230px, 42vw);
-  height: min(230px, 42vw);
-  border-radius: 44px;
-}
-
-.beacon-logo-hero .beacon-logo-letter {
-  font-size: min(160px, 29vw);
-  letter-spacing: -18px;
-}
-
-.beacon-logo-hero .beacon-lighthouse {
-  left: 82px;
-  bottom: 40px;
-  width: 50px;
-  height: 108px;
-}
-
-.beacon-logo-hero .beacon-beam {
-  left: 118px;
-  width: 160px;
-  height: 48px;
-}
-
-.beacon-logo-hero .beacon-beam-one {
-  top: 88px;
-}
-
-.beacon-logo-hero .beacon-beam-two {
-  top: 112px;
-}
-
 .beacon-feature-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4460,37 +4321,6 @@ nav a.active {
     font-size: 3.2rem;
   }
 
-  .beacon-logo-hero {
-    width: 150px;
-    height: 150px;
-    border-radius: 32px;
-  }
-
-  .beacon-logo-hero .beacon-logo-letter {
-    font-size: 104px;
-    letter-spacing: -12px;
-  }
-
-  .beacon-logo-hero .beacon-lighthouse {
-    left: 54px;
-    bottom: 26px;
-    width: 33px;
-    height: 70px;
-  }
-
-  .beacon-logo-hero .beacon-beam {
-    left: 78px;
-    width: 104px;
-    height: 32px;
-  }
-
-  .beacon-logo-hero .beacon-beam-one {
-    top: 57px;
-  }
-
-  .beacon-logo-hero .beacon-beam-two {
-    top: 73px;
-  }
 }
 
 
