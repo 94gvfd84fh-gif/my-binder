@@ -29,7 +29,7 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
     position: sticky;
     top: 0;
     z-index: 80;
-    padding: 12px 104px 12px 14px;
+    padding: calc(12px + env(safe-area-inset-top)) calc(104px + env(safe-area-inset-right)) 12px calc(14px + env(safe-area-inset-left));
     background: rgba(13, 17, 23, 0.94);
     backdrop-filter: blur(18px);
   }
@@ -44,7 +44,9 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
     backdrop-filter: none;
   }
   .phone-menu {
-    display:flex; align-items:center; gap:6px; position:fixed; right:12px; top:14px;
+    display:flex; align-items:center; gap:6px; position:fixed;
+    right:calc(12px + env(safe-area-inset-right));
+    top:calc(14px + env(safe-area-inset-top));
     background:#142237; border:1px solid #2b3e5a; font-size:14px; z-index:85;
   }
   .app .content { padding-bottom:calc(98px + env(safe-area-inset-bottom)); }
@@ -53,7 +55,7 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
     position:fixed; inset:auto 0 0; z-index:90;
     display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
     margin:0; gap:0;
-    padding:5px 2px calc(6px + env(safe-area-inset-bottom));
+    padding:5px calc(2px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(2px + env(safe-area-inset-left));
     background:#0b1424; border-top:1px solid #26354c;
     box-shadow:0 -4px 20px #02071336;
   }
