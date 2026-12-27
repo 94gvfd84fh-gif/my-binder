@@ -4,6 +4,7 @@ import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
 import { UserPreferencesContext } from "../context/UserPreferencesContext";
+import { DialogContext } from "../context/DialogContext";
 import { getProfile, saveProfile, publishProfile } from "../services/profileService";
 import StoreEvents from "../components/StoreEvents";
 import PageHeader from "../ui/PageHeader";
@@ -219,6 +220,7 @@ function toDatabaseProfile(profile, userId) {
 
 function Profile() {
   const { user } = useContext(AuthContext);
+  const { showToast, confirmAction } = useContext(DialogContext);
   const { cards, cardsLoading, cardsError, replaceCards } = useContext(CardContext);
   const { followedCollectors } = useContext(UserPreferencesContext);
   const {
@@ -589,20 +591,28 @@ function Profile() {
 
         if (!Array.isArray(importedCards) || !importedCards.length ||
             importedCards.some(card => typeof card?.name !== "string" || !card.name.trim())) {
-          alert("Choose a backup containing at least one named card.");
+          showToast("Choose a backup containing at least one named card.", "error");
           return;
         }
 
-        const confirmImport = confirm(
-          "This will replace your current Beacon Collect data with the imported backup. Continue?"
-        );
+        const confirmImport = await confirmAction({
+          title: "Replace current data?",
+          message:
+            "This will replace your current Beacon Collect data with the imported backup. Continue?",
+          confirmLabel: "Import backup",
+          danger: true,
+        });
 
         if (!confirmImport) return;
 
         const cardsImported = await replaceCards(importedCards);
 
         if (!cardsImported) {
-          alert("Restore interrupted. Some copies may have been saved. Reload and check your collection before retrying.");
+          showToast(
+            "Restore interrupted. Some copies may have been saved. Reload and check your collection before retrying.",
+            "error",
+            6000
+          );
           return;
         }
 
@@ -621,15 +631,15 @@ function Profile() {
             ])
           );
           if (!(await replaceBinderSettings({ ...importedBackup, binderCardLayouts: restoredLayouts }))) {
-            alert("Cards were imported, but binder settings could not be saved. Please retry.");
+            showToast("Cards were imported, but binder settings could not be saved. Please retry.", "error", 6000);
             return;
           }
           replaceCollectorProfile(importedBackup.collectorProfile);
         }
 
-        alert("Beacon Collect backup imported successfully.");
+        showToast("Beacon Collect backup imported successfully.", "success");
       } catch {
-        alert("Could not import this file.");
+        showToast("Could not import this file.", "error");
       }
     };
 

@@ -425,12 +425,25 @@ function Auth() {
   }
 
   return (
-    <div>
-      <PageHeader
-        label="BEACON COLLECT"
-        title="Create your account"
-        description="Sign up to track your collection, build your profile, and connect with the collector community."
-      />
+    <div className="auth-page-wrapper">
+      <div className="auth-top-brand">
+        <img
+          className="beacon-logo-mark"
+          src="/favicon.svg"
+          alt="Beacon Collect logo"
+          width="52"
+          height="52"
+        />
+        <div>
+          <p className="page-label">BEACON COLLECT</p>
+          <h1>{isSignup ? "Create your account" : "Welcome back"}</h1>
+          <p>
+            {isSignup
+              ? "Sign up to track your collection, build your profile, and connect with collectors."
+              : "Sign in to access your cards, digital binders, and collector profile."}
+          </p>
+        </div>
+      </div>
 
       <section className="auth-launch-layout">
         <div className="auth-brand-panel">
@@ -561,7 +574,7 @@ function Auth() {
           </button>
 
           {message && <p className="auth-message">{message}</p>}
-          <p><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms" target="_blank" rel="noopener">Terms of use</a></p>
+          <p className="auth-legal-row"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms" target="_blank" rel="noopener">Terms of use</a></p>
         </form>
       </section>
     </div>

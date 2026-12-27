@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
+import { DialogContext } from "../context/DialogContext";
 import { searchPokemonCards } from "../services/pokemonApi";
 
 const CARD_TYPES = [
@@ -19,6 +20,7 @@ const CARD_TYPES = [
 function AddCardModal({ onClose, cardToEdit }) {
   const { addCard, editCard, cardsError } = useContext(CardContext);
   const { binders } = useContext(BinderContext);
+  const { showToast } = useContext(DialogContext);
 
   function getStartingPrimaryBinder(card) {
     if (!card) {
@@ -144,7 +146,7 @@ function AddCardModal({ onClose, cardToEdit }) {
       const results = await searchPokemonCards(searchTerm);
       setSearchResults(results);
     } catch {
-      alert("Could not search Pokémon cards right now.");
+      showToast("Could not search Pokémon cards right now.", "error");
     } finally {
       setIsSearching(false);
     }
@@ -219,7 +221,7 @@ function AddCardModal({ onClose, cardToEdit }) {
 
   async function handleSave() {
     if (!name.trim()) {
-      alert("Card name is required.");
+      showToast("Card name is required.", "error");
       return;
     }
 

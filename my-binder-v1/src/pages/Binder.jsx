@@ -2,6 +2,7 @@ import { useContext, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
+import { DialogContext } from "../context/DialogContext";
 import PageHeader from "../ui/PageHeader";
 
 function getDefaultCover(binderName, binderColor) {
@@ -24,6 +25,7 @@ function Binder() {
 
 function BinderView({ initialBinder }) {
   const { cards, editCard } = useContext(CardContext);
+  const { showToast, confirmAction } = useContext(DialogContext);
   const {
     binders,
     binderSlotLabels, setBinderSlotLabels,
@@ -306,7 +308,7 @@ function BinderView({ initialBinder }) {
     const added = addBinder(trimmedName);
 
     if (!added) {
-      alert("That binder already exists.");
+      showToast("That binder already exists.", "error");
       return;
     }
 
@@ -325,7 +327,7 @@ function BinderView({ initialBinder }) {
     const renamed = renameBinder(selectedBinder, trimmedName);
 
     if (!renamed) {
-      alert("This binder cannot be renamed or that name already exists.");
+      showToast("This binder cannot be renamed or that name already exists.", "error");
       return;
     }
 
@@ -353,18 +355,19 @@ function BinderView({ initialBinder }) {
   }
 
   async function handleDeleteBinder() {
-    const confirmDelete = confirm(
-      'Delete "' +
-        selectedBinder +
-        '"? Cards will be removed from this custom binder only.'
-    );
+    const confirmDelete = await confirmAction({
+      title: 'Delete "' + selectedBinder + '"?',
+      message: "Cards will be removed from this custom binder only.",
+      confirmLabel: "Delete binder",
+      danger: true,
+    });
 
     if (!confirmDelete) return;
 
     const deleted = deleteBinder(selectedBinder);
 
     if (!deleted) {
-      alert("Default binders cannot be deleted.");
+      showToast("Default binders cannot be deleted.", "error");
       return;
     }
 

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "./AuthContext";
+import { DialogContext } from "./DialogContext";
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "../constants/storageKeys";
 import {
   getBinderSettings,
@@ -200,6 +201,7 @@ function BinderProvider({ children }) {
 }
 
 function AccountBinders({ children, userId, authLoading }) {
+  const { confirmAction } = useContext(DialogContext);
   const [binders, setBinders] = useState(defaultBinders);
   const [binderGoals, setBinderGoals] = useState({});
   const [binderVisibility, setBinderVisibility] = useState(defaultBinderVisibility);
@@ -225,9 +227,14 @@ function AccountBinders({ children, userId, authLoading }) {
           (row?.binder_covers == null && Object.keys(legacyCovers).length > 0) ||
           (row?.binder_colors == null && Object.entries(legacyColors)
             .some(([name, color]) => defaultBinderColors[name] !== color));
-        const migrate = hasLegacy && window.confirm(
-          "This browser has older binder settings. Are they yours? Choose OK to copy them into your signed-in account."
-        );
+        const migrate = hasLegacy && (await confirmAction({
+          title: "Import older binder settings?",
+          message:
+            "This browser has older binder settings. Copy them into your signed-in account? Only choose Import if they are yours.",
+          confirmLabel: "Import",
+          cancelLabel: "Skip",
+        }));
+        if (cancelled) return;
         const names = row?.binders ?? (migrate ? getStoredBinders() : []);
         if (row && !("binder_pockets" in row)) {
           throw new Error("Run the binder pockets database update, then refresh.");
@@ -237,8 +244,14 @@ function AccountBinders({ children, userId, authLoading }) {
           labels: getStoredObject(BINDER_SLOT_LABELS_KEY),
         };
         const hasLocal = Object.keys(local.layouts).length || Object.keys(local.labels).length;
-        const importPockets = row?.binder_pockets == null && hasLocal &&
-          window.confirm("Import this browser’s card positions and pocket labels into your signed-in account? Only choose OK if they’re yours.");
+        const importPockets = row?.binder_pockets == null && hasLocal && (await confirmAction({
+          title: "Import saved pocket layout?",
+          message:
+            "Import this browser's card positions and pocket labels into your signed-in account? Only choose Import if they are yours.",
+          confirmLabel: "Import",
+          cancelLabel: "Skip",
+        }));
+        if (cancelled) return;
         const initialPockets = row?.binder_pockets ??
           (importPockets ? local : { layouts: {}, labels: {} });
         const next = {
@@ -269,7 +282,7 @@ function AccountBinders({ children, userId, authLoading }) {
     }
     load();
     return () => { cancelled = true; };
-  }, [userId, authLoading]);
+  }, [userId, authLoading, confirmAction]);
 
   async function persistBinderSettings(
     nextBinders,

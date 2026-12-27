@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
+import { DialogContext } from "../context/DialogContext";
 import {
   createStoreEvent,
   deleteStoreEvent,
@@ -20,6 +21,7 @@ const defaultEvent = {
 
 function StoreEvents() {
   const { user } = useContext(AuthContext);
+  const { confirmAction } = useContext(DialogContext);
 
   const [events, setEvents] = useState([]);
   const [eventForm, setEventForm] = useState(defaultEvent);
@@ -142,7 +144,12 @@ function StoreEvents() {
   async function handleDelete(eventId) {
     if (!user) return;
 
-    const confirmDelete = confirm("Delete this event?");
+    const confirmDelete = await confirmAction({
+      title: "Delete event?",
+      message: "This will permanently remove the event from your store schedule.",
+      confirmLabel: "Delete event",
+      danger: true,
+    });
 
     if (!confirmDelete) return;
 

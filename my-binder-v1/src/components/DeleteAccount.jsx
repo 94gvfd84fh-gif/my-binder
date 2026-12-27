@@ -1,17 +1,28 @@
 import { useContext, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
+import { DialogContext } from "../context/DialogContext";
 import { supabase } from "../lib/supabaseClient";
 import { STORAGE_KEYS } from "../constants/storageKeys";
 
 export default function DeleteAccount() {
   const { user } = useContext(AuthContext);
+  const { confirmAction } = useContext(DialogContext);
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function remove() {
-    if (busy || confirmation !== "DELETE" ||
-      !window.confirm("Permanently delete " + user.email + " and its Beacon Collect data? This cannot be undone.")) return;
+    if (busy || confirmation !== "DELETE") return;
+    const confirmed = await confirmAction({
+      title: "Delete account permanently?",
+      message:
+        "Permanently delete " +
+        user.email +
+        " and all Beacon Collect data? This cannot be undone.",
+      confirmLabel: "Delete account",
+      danger: true,
+    });
+    if (!confirmed) return;
     setBusy(true);
     setError("");
     const { error: failure } = await supabase.rpc("delete_my_beacon_account", { confirmation, expected_user: user.id });

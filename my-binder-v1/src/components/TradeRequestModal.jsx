@@ -1,4 +1,8 @@
+import { useContext } from "react";
+import { DialogContext } from "../context/DialogContext";
+
 function TradeRequestModal({ card, collector, onClose }) {
+  const { showToast } = useContext(DialogContext);
   if (!card || !collector) return null;
 
   return (
@@ -24,7 +28,10 @@ function TradeRequestModal({ card, collector, onClose }) {
         <button
           className="primary-button trade-request-submit"
           onClick={() => {
-            alert("Trade request note created. Use it to start the conversation with this collector.");
+            showToast(
+              "Trade request note saved. Message this collector to start the trade.",
+              "success"
+            );
             onClose();
           }}
         >
