@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
 import AddCardModal from "../components/AddCardModal";
+import { buildEbaySearchUrl, hasEbayAffiliate } from "../utils/affiliateLinks";
 
 function CardDetails() {
   const { id } = useParams();
@@ -113,8 +114,23 @@ function CardDetails() {
               >
                 Edit Card
               </button>
+
+              <a
+                className="secondary-button"
+                href={buildEbaySearchUrl(card)}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+              >
+                {isWishlistCard ? "Find on eBay ↗" : "Check Prices on eBay ↗"}
+              </a>
             </div>
           </div>
+
+          {hasEbayAffiliate() && (
+            <p style={{ fontSize: "0.75rem", color: "#94a3b8", margin: "-6px 0 12px" }}>
+              eBay link supports Beacon Collect at no extra cost to you.
+            </p>
+          )}
 
           <div className="detail-highlight-grid">
             <div>
