@@ -106,6 +106,7 @@ function GettingStarted() {
   const completedSteps = missionSteps.filter((step) => step.complete).length;
   const missionComplete = completedSteps === missionSteps.length;
   const nextStep = missionSteps.find((step) => !step.complete);
+  const isMissionCompleted = missionState.completed || missionComplete;
 
   useEffect(() => {
     if (!missionComplete || missionState.completed) {
@@ -119,10 +120,9 @@ function GettingStarted() {
     };
 
     localStorage.setItem(STORAGE_KEYS.gettingStarted, JSON.stringify(completedState));
-    setMissionState(completedState);
   }, [missionComplete, missionState]);
 
-  if (dismissedThisSession || missionState.completed) {
+  if (dismissedThisSession || isMissionCompleted) {
     return null;
   }
 

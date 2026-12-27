@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import PageHeader from "../ui/PageHeader";
 import TradeRequestModal from "../components/TradeRequestModal";
 import { collectors } from "../data/communityData";
-import { sampleBinderCards } from "./PublicBinder";
+import { sampleBinderCards } from "../data/sampleBinderCards";
 
 function PublicCardDetails() {
   const { collectorId, cardId } = useParams();

@@ -10,6 +10,7 @@ import {
   deleteCard as deleteSupabaseCard,
 } from "../services/cardService";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const CardContext = createContext();
 
 const STORAGE_KEY = STORAGE_KEYS.cards;

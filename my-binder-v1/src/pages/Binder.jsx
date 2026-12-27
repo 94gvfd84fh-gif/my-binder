@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
@@ -14,6 +14,15 @@ function getDefaultCover(binderName, binderColor) {
 }
 
 function Binder() {
+  const [params] = useSearchParams();
+  const { binders, binderSettingsLoading } = useContext(BinderContext);
+  const requested = params.get("view");
+  const initial = !binderSettingsLoading && binders.includes(requested)
+    ? requested : "Main Collection";
+  return <BinderView key={binderSettingsLoading ? "loading" : requested} initialBinder={initial} />;
+}
+
+function BinderView({ initialBinder }) {
   const { cards, editCard } = useContext(CardContext);
   const {
     binders,
@@ -36,10 +45,13 @@ function Binder() {
     isDefaultBinder,
   } = useContext(BinderContext);
 
-  const [searchParams] = useSearchParams();
 
+
+  const moveDialog = useRef(null);
+  const [movingCard, setMovingCard] = useState(null);
+  const [destination, setDestination] = useState("");
   const [page, setPage] = useState(1);
-  const [selectedBinder, setSelectedBinder] = useState("Main Collection");
+  const [selectedBinder, setSelectedBinder] = useState(initialBinder);
   const [newBinderName, setNewBinderName] = useState("");
   const [renameBinderName, setRenameBinderName] = useState("");
   const [goalInput, setGoalInput] = useState("");
@@ -48,22 +60,6 @@ function Binder() {
   const [showCoverEditor, setShowCoverEditor] = useState(false);
   const [draggedCardId, setDraggedCardId] = useState("");
   const [dragOverSlotNumber, setDragOverSlotNumber] = useState(0);
-
-  useEffect(() => {
-    const binderFromUrl = searchParams.get("view");
-
-    if (binderFromUrl && binders.includes(binderFromUrl)) {
-      setSelectedBinder(binderFromUrl);
-      setPage(1);
-      setRenameBinderName("");
-      setGoalInput("");
-      setCardToAdd("");
-      setDraggedCardId("");
-      setDragOverSlotNumber(0);
-      setIsBinderOpen(false);
-      setShowCoverEditor(false);
-    }
-  }, [searchParams, binders]);
 
   const selectedBinderIsDefault = isDefaultBinder(selectedBinder);
   const selectedBinderVisibility = getBinderVisibility(selectedBinder);
@@ -876,6 +872,29 @@ function Binder() {
         </div>
       )}
 
+      <dialog className="phone-sheet" ref={moveDialog} aria-label="Move card">
+        <form onSubmit={event => {
+          event.preventDefault();
+          const slot = Number(destination);
+          if (!Number.isInteger(slot) || slot < 1 || slot > (totalPages + 1) * cardsPerPage) return;
+          if (!resolvedCardSlots[movingCard?.id]) return;
+          placeCardInSlot(movingCard.id, slot);
+          setPage(Math.ceil(slot / cardsPerPage));
+          moveDialog.current.close();
+        }}>
+          <label>Move {movingCard?.name} to pocket
+            <input type="number" inputMode="numeric" required min="1" max={(totalPages + 1) * cardsPerPage}
+              value={destination} onChange={event => setDestination(event.target.value)} />
+          </label>
+          <p>{slotToCard.get(Number(destination)) && slotToCard.get(Number(destination)).id !== movingCard?.id
+            ? "Swap with " + slotToCard.get(Number(destination)).name
+            : "Choose a pocket from 1 to " + (totalPages + 1) * cardsPerPage + ", including the next page."}</p>
+          <div>
+            <button type="button" onClick={() => moveDialog.current.close()}>Cancel</button>
+            <button type="submit">Move card</button>
+          </div>
+        </form>
+      </dialog>
       <div className="binder-page-turn-shell" key={selectedBinder + "-" + page}>
         <div className="binder-page" style={binderColorStyle}>
         {binderSlots.map(({ card, slotNumber, slotLabel, isPlannedSlot }) => (
@@ -951,6 +970,12 @@ function Binder() {
                   <small className="cert-number">Cert #{card.certNumber}</small>
                 )}
 
+                <button type="button" className="move-card-button slot-jump" aria-label={"Move " + card.name}
+                  onClick={() => {
+                    setMovingCard(card);
+                    setDestination("");
+                    moveDialog.current.showModal();
+                  }}>Move</button>
                 <div className="main-binder-pocket-tools">
                   <button
                     type="button"
@@ -995,7 +1020,8 @@ function Binder() {
                 <strong>Slot {String(slotNumber).padStart(3, "0")}</strong>
                 <input
                   className="planned-slot-input"
-                  placeholder="Name this missing card"
+                  aria-label={"Name missing card in pocket " + slotNumber}
+                  placeholder="Label"
                   value={slotLabel}
                   onChange={(event) =>
                     updateSlotLabel(

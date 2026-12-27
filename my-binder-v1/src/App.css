@@ -48,7 +48,7 @@ body {
     radial-gradient(circle at top left, rgba(20, 184, 166, 0.08), transparent 32%),
     linear-gradient(135deg, #071020, var(--bg-main));
   color: var(--text-main);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Inter", "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 button,
@@ -5882,7 +5882,6 @@ canvas {
   }
 
   .sidebar .beacon-logo-mark,
-  .sidebar .pocket-deck-logo,
   .sidebar .legacy-card-logo {
     grid-row: span 2;
     width: 48px;

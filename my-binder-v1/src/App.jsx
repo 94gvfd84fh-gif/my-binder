@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Link } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import NotificationCenter from "./components/NotificationCenter";
 import Dashboard from "./pages/Dashboard";
@@ -23,6 +23,7 @@ import Onboarding from "./pages/Onboarding";
 import { AuthContext } from "./context/AuthContext";
 import { getProfile } from "./services/profileService";
 import "./App.css";
+import MobileNav from "./components/MobileNav";
 
 function App() {
   const { user, authLoading, recovering } = useContext(AuthContext);
@@ -74,8 +75,8 @@ function App() {
       <div className="app-auth-shell">
         <Routes>
           <Route path="/auth" element={<Auth />} />
-          <Route path="/privacy" element={<main className="content"><a href="/auth">Back to sign in</a><Privacy /></main>} />
-          <Route path="/terms" element={<main className="content"><a href="/auth">Back to sign in</a><Terms /></main>} />
+          <Route path="/privacy" element={<main className="content"><Link to="/auth">Back to sign in</Link><Privacy /></main>} />
+          <Route path="/terms" element={<main className="content"><Link to="/auth">Back to sign in</Link><Terms /></main>} />
           <Route path="*" element={<Navigate to="/auth" replace />} />
         </Routes>
       </div>
@@ -118,6 +119,7 @@ function App() {
   return (
     <div className="app">
       <Sidebar />
+      <MobileNav />
 
       <main className="content">
         <div className="app-topbar">

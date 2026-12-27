@@ -1,6 +1,7 @@
 import { createContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext();
 
 const linkFailed = [window.location.search, window.location.hash].some(part =>

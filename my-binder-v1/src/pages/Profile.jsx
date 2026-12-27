@@ -276,7 +276,7 @@ function Profile() {
           return;
         }
 
-        await saveProfile(toDatabaseProfile(collectorProfile, user.id));
+        await saveProfile(toDatabaseProfile(defaultProfile, user.id));
         setProfileMessage("Your profile is saved to your account.");
       } catch (error) {
         setProfileMessage(error.message);

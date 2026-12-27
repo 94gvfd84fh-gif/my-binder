@@ -268,7 +268,7 @@ function AddCardModal({ onClose, cardToEdit }) {
       <div className="modal">
         <div className="modal-header">
           <h2>{cardToEdit ? "Edit Card" : "Add Card"}</h2>
-          <button onClick={onClose}>X</button>
+          <button aria-label="Close card form" onClick={onClose}>X</button>
         </div>
 
         <form className="add-card-form">

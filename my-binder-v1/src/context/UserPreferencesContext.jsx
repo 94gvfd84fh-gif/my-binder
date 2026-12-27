@@ -6,6 +6,7 @@ import {
   saveUserPreferences,
 } from "../services/userPreferenceService";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const UserPreferencesContext = createContext();
 
 function getStoredItems(key) {

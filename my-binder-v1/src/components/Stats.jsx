@@ -34,8 +34,6 @@ function Stats() {
     return total + Number(card.value || 0);
   }, 0);
 
-  const favoriteCards = ownedCards.filter((card) => card.favorite).length;
-
   const gradedCards = ownedCards.filter((card) => {
     return card.gradingCompany && card.gradingCompany !== "Raw";
   }).length;

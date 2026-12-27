@@ -35,8 +35,12 @@ function NotificationCenter() {
   const { user } = useContext(AuthContext);
 
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [readNotifications, setReadNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(() =>
+    user ? getSavedArray(getNotificationsKey(user.id)) : []
+  );
+  const [readNotifications, setReadNotifications] = useState(() =>
+    user ? getSavedArray(getReadNotificationsKey(user.id)) : []
+  );
 
   const notificationsKey = user ? getNotificationsKey(user.id) : "";
   const readNotificationsKey = user ? getReadNotificationsKey(user.id) : "";
@@ -46,17 +50,6 @@ function NotificationCenter() {
       localStorage.removeItem(key);
     });
   }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setNotifications([]);
-      setReadNotifications([]);
-      return;
-    }
-
-    setNotifications(getSavedArray(getNotificationsKey(user.id)));
-    setReadNotifications(getSavedArray(getReadNotificationsKey(user.id)));
-  }, [user]);
 
   const unreadNotifications = useMemo(() => {
     return notifications.filter((notification) => {

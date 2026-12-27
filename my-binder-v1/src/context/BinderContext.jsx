@@ -6,6 +6,7 @@ import {
   saveBinderSettings,
 } from "../services/binderService";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const BinderContext = createContext();
 
 const BINDERS_STORAGE_KEY = STORAGE_KEYS.binders;
@@ -19,12 +20,14 @@ const LEGACY_VISIBILITY_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderVisibility;
 const LEGACY_COLORS_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderColors;
 const LEGACY_COVERS_STORAGE_KEY = LEGACY_STORAGE_KEYS.binderCovers;
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const BINDER_VISIBILITY = {
   PRIVATE: "Private",
   PUBLIC: "Public",
   TRADE_VISIBLE: "Trade Visible",
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const defaultBinders = [
   "Main Collection",
   "Showcase Binder",
