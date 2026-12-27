@@ -21,6 +21,7 @@ export async function saveBinderSettings({
   binderVisibility,
   binderColors,
   binderCovers,
+  pockets,
 }) {
   const { data, error } = await supabase
     .from("binder_settings")
@@ -31,6 +32,7 @@ export async function saveBinderSettings({
       binder_visibility: binderVisibility || {},
       binder_colors: binderColors || {},
       binder_covers: binderCovers || {},
+      ...(pockets ? { binder_pockets: pockets } : {}),
       updated_at: new Date().toISOString(),
     })
     .select()

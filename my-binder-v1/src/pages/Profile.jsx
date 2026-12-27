@@ -249,6 +249,8 @@ function Profile() {
     BINDER_VISIBILITY,
     getBinderVisibility,
     binderCovers,
+    binderCardLayouts,
+    binderSlotLabels,
     binderSettingsLoading,
     replaceBinderSettings,
   } = useContext(BinderContext);
@@ -555,7 +557,7 @@ function Profile() {
   function exportCollection() {
     const backup = {
       app: "Beacon Collect",
-      backupVersion: 6,
+      backupVersion: 7,
       exportedAt: new Date().toISOString(),
       cards,
       binders,
@@ -563,6 +565,8 @@ function Profile() {
       binderVisibility,
       binderColors,
       binderCovers,
+      binderCardLayouts,
+      binderSlotLabels,
       collectorProfile,
     };
 
@@ -613,7 +617,20 @@ function Profile() {
         }
 
         if (!isOldCardBackup) {
-          if (!(await replaceBinderSettings(importedBackup))) {
+          // Supabase assigns new IDs to restored cards in import order.
+          const ids = new Map(importedCards.map((card, index) => [
+            String(card.id), cardsImported[index]?.id,
+          ]));
+          const layouts = importedBackup.binderCardLayouts ?? binderCardLayouts;
+          const restoredLayouts = Object.fromEntries(
+            Object.entries(layouts).map(([name, slots]) => [
+              name,
+              Object.fromEntries(Object.entries(slots || {})
+                .filter(([id]) => ids.has(id) && ids.get(id) != null)
+                .map(([id, slot]) => [ids.get(id), slot])),
+            ])
+          );
+          if (!(await replaceBinderSettings({ ...importedBackup, binderCardLayouts: restoredLayouts }))) {
             alert("Cards were imported, but binder settings could not be saved. Please retry.");
             return;
           }

@@ -155,6 +155,36 @@ function getStoredCovers() {
   return {};
 }
 
+const BINDER_SLOT_LABELS_KEY = "beacon-collect-binder-slot-labels";
+const BINDER_CARD_LAYOUT_KEY = "beacon-collect-binder-card-layouts";
+function getStoredObject(storageKey) {
+  const savedValue = localStorage.getItem(storageKey);
+
+  if (savedValue) {
+    try {
+      const parsedValue = JSON.parse(savedValue);
+
+      if (parsedValue && typeof parsedValue === "object") {
+        return parsedValue;
+      }
+    } catch {
+      return {};
+    }
+  }
+
+  return {};
+}
+
+function movePocketData(pockets, from, to) {
+  function move(values) {
+    const copy = { ...values };
+    if (to && Object.hasOwn(copy, from)) copy[to] = copy[from];
+    delete copy[from];
+    return copy;
+  }
+  return { layouts: move(pockets.layouts), labels: move(pockets.labels) };
+}
+
 function BinderProvider({ children }) {
   const { user, authLoading } = useContext(AuthContext);
 
@@ -172,6 +202,7 @@ function AccountBinders({ children, userId, authLoading }) {
   const [binderVisibility, setBinderVisibility] = useState(defaultBinderVisibility);
   const [binderColors, setBinderColors] = useState(defaultBinderColors);
   const [binderCovers, setBinderCovers] = useState({});
+  const [pockets, setPockets] = useState({ layouts: {}, labels: {} });
   const saveQueue = useRef(Promise.resolve());
   const [ready, setReady] = useState(false);
   const [binderSettingsError, setBinderSettingsError] = useState("");
@@ -195,7 +226,20 @@ function AccountBinders({ children, userId, authLoading }) {
           "This browser has older binder settings. Are they yours? Choose OK to copy them into your signed-in account."
         );
         const names = row?.binders ?? (migrate ? getStoredBinders() : []);
+        if (row && !("binder_pockets" in row)) {
+          throw new Error("Run the binder pockets database update, then refresh.");
+        }
+        const local = {
+          layouts: getStoredObject(BINDER_CARD_LAYOUT_KEY),
+          labels: getStoredObject(BINDER_SLOT_LABELS_KEY),
+        };
+        const hasLocal = Object.keys(local.layouts).length || Object.keys(local.labels).length;
+        const importPockets = row?.binder_pockets == null && hasLocal &&
+          window.confirm("Import this browser’s card positions and pocket labels into your signed-in account? Only choose OK if they’re yours.");
+        const initialPockets = row?.binder_pockets ??
+          (importPockets ? local : { layouts: {}, labels: {} });
         const next = {
+          pockets: initialPockets,
           userId,
           binders: [...new Set([...defaultBinders, ...names])],
           binderGoals: row?.binder_goals ?? (!row && migrate ? getStoredGoals() : {}),
@@ -213,7 +257,8 @@ function AccountBinders({ children, userId, authLoading }) {
         if (row && (!("binder_colors" in row) || !("binder_covers" in row))) {
           throw new Error("The database needs the binder customization update.");
         }
-        if (migrate) await saveBinderSettings(next);
+        setPockets(initialPockets);
+        if (migrate || importPockets) await saveBinderSettings(next);
         if (!cancelled) setReady(true);
       } catch (error) {
         if (!cancelled) setBinderSettingsError(error.message);
@@ -228,7 +273,8 @@ function AccountBinders({ children, userId, authLoading }) {
     nextGoals,
     nextVisibility,
     nextColors = binderColors,
-    nextCovers = binderCovers
+    nextCovers = binderCovers,
+    nextPockets
   ) {
     if (!userId || !ready) {
       return false;
@@ -244,6 +290,7 @@ function AccountBinders({ children, userId, authLoading }) {
         binderVisibility: nextVisibility,
         binderColors: nextColors,
         binderCovers: nextCovers,
+        pockets: nextPockets,
       }));
       saveQueue.current = pendingSave.catch(() => {});
       await pendingSave;
@@ -253,6 +300,12 @@ function AccountBinders({ children, userId, authLoading }) {
       setBinderSettingsError(error.message);
       return false;
     }
+  }
+
+  function updatePockets(field, update) {
+    const next = { ...pockets, [field]: update(pockets[field]) };
+    setPockets(next);
+    persistBinderSettings(binders, binderGoals, binderVisibility, binderColors, binderCovers, next);
   }
 
   function isDefaultBinder(name) {
@@ -375,6 +428,8 @@ function AccountBinders({ children, userId, authLoading }) {
       delete updatedCovers[oldName];
     }
 
+    const nextPockets = movePocketData(pockets, oldName, trimmedName);
+    setPockets(nextPockets);
     setBinders(updatedBinders);
     setBinderGoals(updatedGoals);
     setBinderVisibility(updatedVisibility);
@@ -385,7 +440,8 @@ function AccountBinders({ children, userId, authLoading }) {
       updatedGoals,
       updatedVisibility,
       updatedColors,
-      updatedCovers
+      updatedCovers,
+      nextPockets
     );
 
     return true;
@@ -410,6 +466,8 @@ function AccountBinders({ children, userId, authLoading }) {
     const updatedCovers = { ...binderCovers };
     delete updatedCovers[name];
 
+    const nextPockets = movePocketData(pockets, name);
+    setPockets(nextPockets);
     setBinders(updatedBinders);
     setBinderGoals(updatedGoals);
     setBinderVisibility(updatedVisibility);
@@ -420,7 +478,8 @@ function AccountBinders({ children, userId, authLoading }) {
       updatedGoals,
       updatedVisibility,
       updatedColors,
-      updatedCovers
+      updatedCovers,
+      nextPockets
     );
 
     return true;
@@ -526,12 +585,17 @@ function AccountBinders({ children, userId, authLoading }) {
     const visibility = { ...defaultBinderVisibility, ...objectOr(backup.binderVisibility, {}) };
     const colors = { ...defaultBinderColors, ...objectOr(backup.binderColors, {}) };
     const covers = objectOr(backup.binderCovers, binderCovers);
-    const saved = await persistBinderSettings(nextBinders, goals, visibility, colors, covers);
+    const restored = {
+      layouts: objectOr(backup.binderCardLayouts, {}),
+      labels: objectOr(backup.binderSlotLabels, pockets.labels),
+    };
+    const saved = await persistBinderSettings(nextBinders, goals, visibility, colors, covers, restored);
     if (!saved) return false;
     setBinders(nextBinders);
     setBinderGoals(goals);
     setBinderVisibility(visibility);
     setBinderColors(colors);
+    setPockets(restored);
     setBinderCovers(covers);
     return true;
   }
@@ -546,6 +610,10 @@ function AccountBinders({ children, userId, authLoading }) {
         binderVisibility,
         binderColors,
         binderCovers,
+        binderCardLayouts: pockets.layouts,
+        binderSlotLabels: pockets.labels,
+        setBinderCardLayouts: (update) => updatePockets("layouts", update),
+        setBinderSlotLabels: (update) => updatePockets("labels", update),
         replaceBinderSettings,
         binderSettingsLoading: !ready,
         binderSettingsError,

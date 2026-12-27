@@ -4,26 +4,6 @@ import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import PageHeader from "../ui/PageHeader";
 
-const BINDER_SLOT_LABELS_KEY = "beacon-collect-binder-slot-labels";
-const BINDER_CARD_LAYOUT_KEY = "beacon-collect-binder-card-layouts";
-function getStoredObject(storageKey) {
-  const savedValue = localStorage.getItem(storageKey);
-
-  if (savedValue) {
-    try {
-      const parsedValue = JSON.parse(savedValue);
-
-      if (parsedValue && typeof parsedValue === "object") {
-        return parsedValue;
-      }
-    } catch {
-      return {};
-    }
-  }
-
-  return {};
-}
-
 function getDefaultCover(binderName, binderColor) {
   return {
     title: binderName,
@@ -37,6 +17,8 @@ function Binder() {
   const { cards, editCard } = useContext(CardContext);
   const {
     binders,
+    binderSlotLabels, setBinderSlotLabels,
+    binderCardLayouts, setBinderCardLayouts,
     binderSettingsLoading,
     binderSettingsError,
     binderGoals,
@@ -62,12 +44,6 @@ function Binder() {
   const [renameBinderName, setRenameBinderName] = useState("");
   const [goalInput, setGoalInput] = useState("");
   const [cardToAdd, setCardToAdd] = useState("");
-  const [binderSlotLabels, setBinderSlotLabels] = useState(() =>
-    getStoredObject(BINDER_SLOT_LABELS_KEY)
-  );
-  const [binderCardLayouts, setBinderCardLayouts] = useState(() =>
-    getStoredObject(BINDER_CARD_LAYOUT_KEY)
-  );
   const [isBinderOpen, setIsBinderOpen] = useState(false);
   const [showCoverEditor, setShowCoverEditor] = useState(false);
   const [draggedCardId, setDraggedCardId] = useState("");
@@ -88,20 +64,6 @@ function Binder() {
       setShowCoverEditor(false);
     }
   }, [searchParams, binders]);
-
-  useEffect(() => {
-    localStorage.setItem(
-      BINDER_SLOT_LABELS_KEY,
-      JSON.stringify(binderSlotLabels)
-    );
-  }, [binderSlotLabels]);
-
-  useEffect(() => {
-    localStorage.setItem(
-      BINDER_CARD_LAYOUT_KEY,
-      JSON.stringify(binderCardLayouts)
-    );
-  }, [binderCardLayouts]);
 
   const selectedBinderIsDefault = isDefaultBinder(selectedBinder);
   const selectedBinderVisibility = getBinderVisibility(selectedBinder);
@@ -215,46 +177,6 @@ function Binder() {
     });
   }
 
-  function renameBinderLayout(oldName, newName) {
-    setBinderSlotLabels((currentLabels) => {
-      if (!currentLabels[oldName]) return currentLabels;
-
-      const updatedLabels = { ...currentLabels };
-      updatedLabels[newName] = updatedLabels[oldName];
-      delete updatedLabels[oldName];
-      return updatedLabels;
-    });
-
-    setBinderCardLayouts((currentLayouts) => {
-      if (!currentLayouts[oldName]) return currentLayouts;
-
-      const updatedLayouts = { ...currentLayouts };
-      updatedLayouts[newName] = updatedLayouts[oldName];
-      delete updatedLayouts[oldName];
-      return updatedLayouts;
-    });
-
-  }
-
-  function deleteBinderLayout(binderName) {
-    setBinderSlotLabels((currentLabels) => {
-      if (!currentLabels[binderName]) return currentLabels;
-
-      const updatedLabels = { ...currentLabels };
-      delete updatedLabels[binderName];
-      return updatedLabels;
-    });
-
-    setBinderCardLayouts((currentLayouts) => {
-      if (!currentLayouts[binderName]) return currentLayouts;
-
-      const updatedLayouts = { ...currentLayouts };
-      delete updatedLayouts[binderName];
-      return updatedLayouts;
-    });
-
-  }
-
   function updateBinderCover(field, value) {
     setBinderCover(selectedBinder, {
       ...selectedBinderCover,
@@ -328,7 +250,10 @@ function Binder() {
   const plannedSlotCount = Math.max(
     binderCards.length,
     selectedBinderGoal,
-    highestUsedSlot
+    highestUsedSlot,
+    Object.keys(binderSlotLabels[selectedBinder] || {}).reduce(
+      (max, key) => Math.max(max, Number(key) || 0), 0
+    )
   );
   const totalPages = Math.max(1, Math.ceil(plannedSlotCount / cardsPerPage));
   const start = (page - 1) * cardsPerPage;
@@ -426,7 +351,6 @@ function Binder() {
       })
     );
 
-    renameBinderLayout(selectedBinder, trimmedName);
     setSelectedBinder(trimmedName);
     setRenameBinderName("");
     setPage(1);
@@ -466,7 +390,6 @@ function Binder() {
       })
     );
 
-    deleteBinderLayout(selectedBinder);
     setSelectedBinder("Main Collection");
     setRenameBinderName("");
     setPage(1);

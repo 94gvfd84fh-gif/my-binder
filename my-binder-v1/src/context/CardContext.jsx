@@ -246,7 +246,7 @@ function CardProvider({ children }) {
 
     if (!user) {
       setCards(normalizedCards);
-      return true;
+      return normalizedCards;
     }
 
     setCardsLoading(true);
@@ -268,7 +268,7 @@ function CardProvider({ children }) {
 
       setCards(savedCards);
       setCardsLoading(false);
-      return true;
+      return savedCards;
     } catch (error) {
       setCardsError(error.message);
       setCardsLoading(false);
