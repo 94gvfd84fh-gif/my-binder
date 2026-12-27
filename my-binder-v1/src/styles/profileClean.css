@@ -51,17 +51,17 @@
 .bc-profile-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  margin-top: -36px;
+  padding-top: 10px;
   position: relative;
   z-index: 2;
 }
 
 .bc-profile-identity {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 14px;
   min-width: 0;
   flex: 1;
@@ -70,6 +70,7 @@
 .bc-profile-avatar {
   width: 76px;
   height: 76px;
+  margin-top: -38px;
   flex-shrink: 0;
   border-radius: 20px;
   border: 3px solid #131b29;
@@ -618,12 +619,12 @@
   .bc-profile-header {
     flex-direction: column;
     align-items: flex-start;
-    margin-top: -32px;
+    padding-top: 8px;
     gap: 12px;
   }
 
   .bc-profile-identity {
-    align-items: flex-end;
+    align-items: flex-start;
     width: 100%;
     gap: 12px;
   }
@@ -631,6 +632,7 @@
   .bc-profile-avatar {
     width: 66px;
     height: 66px;
+    margin-top: -32px;
     border-radius: 16px;
     font-size: 1.5rem;
   }

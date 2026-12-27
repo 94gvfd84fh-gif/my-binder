@@ -26,13 +26,15 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
 
 @media (max-width: 980px) {
   .app .sidebar {
-    position: sticky;
-    top: 0;
+    position: fixed;
+    inset: 0 0 auto;
+    width: 100%;
     z-index: 80;
     padding: calc(10px + env(safe-area-inset-top)) calc(96px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));
-    background: rgba(13, 17, 23, 0.92);
+    background: rgba(13, 17, 23, 0.94);
     border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
   }
   .app .sidebar .logo { border:0; padding:0; gap:0 10px; }
   .app .sidebar .beacon-logo-mark { width:36px; height:36px; }
@@ -63,7 +65,7 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
     background:#142237; border:1px solid #2b3e5a; border-radius:10px;
     font-size:13px; z-index:85;
   }
-  .app .content { padding:14px 16px calc(98px + env(safe-area-inset-bottom)); }
+  .app .content { padding:calc(74px + env(safe-area-inset-top)) 16px calc(98px + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
   nav.phone-tabs {
     position:fixed; inset:auto 0 0; z-index:90;
@@ -113,7 +115,7 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
 /* Native-feeling iPhone typography, spacing, and 2-column grids */
 @media (max-width: 640px) {
   .app .content {
-    padding: 14px 16px calc(98px + env(safe-area-inset-bottom));
+    padding: calc(74px + env(safe-area-inset-top)) 16px calc(98px + env(safe-area-inset-bottom));
   }
   .app .content h1,
   .app .page-header h1 {
