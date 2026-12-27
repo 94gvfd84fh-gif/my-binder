@@ -7,7 +7,6 @@ import { UserPreferencesContext } from "../context/UserPreferencesContext";
 import { DialogContext } from "../context/DialogContext";
 import { getProfile, saveProfile, publishProfile } from "../services/profileService";
 import StoreEvents from "../components/StoreEvents";
-import PageHeader from "../ui/PageHeader";
 import "../styles/profileClean.css";
 
 const ACCENT_PRESETS = [
@@ -379,12 +378,6 @@ function Profile() {
 
   return (
     <div className="bc-profile-shell">
-      <PageHeader
-        label={isStoreAccount ? "STORE PROFILE" : "MY PROFILE"}
-        title={collectorProfile.username}
-        description="Your collector identity, stats, public binders, and backup tools."
-      />
-
       <section
         className="bc-profile-card"
         style={{ "--bc-accent": activeProfile.profileAccentColor }}

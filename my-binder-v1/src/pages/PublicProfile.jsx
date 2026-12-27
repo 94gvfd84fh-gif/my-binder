@@ -4,7 +4,6 @@ import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
 import { getProfile } from "../services/profileService";
-import PageHeader from "../ui/PageHeader";
 import "../styles/profileClean.css";
 
 const defaultProfile = {
@@ -130,16 +129,6 @@ function PublicProfile() {
 
   return (
     <div className="bc-profile-shell">
-      <PageHeader
-        label="PUBLIC PROFILE"
-        title={collectorProfile.username}
-        description={
-          isStoreAccount
-            ? "Preview your shop identity, featured cards, and public binders."
-            : "Preview your collector identity, featured card, and public binders."
-        }
-      />
-
       <section
         className="bc-profile-card"
         style={{ "--bc-accent": collectorProfile.profileAccentColor }}
