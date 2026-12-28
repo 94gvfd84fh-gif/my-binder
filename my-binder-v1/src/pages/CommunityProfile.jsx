@@ -17,10 +17,10 @@ function toProfileView(profile) {
     isStore,
     name: profile.username || (isStore ? "Beacon Store" : "Beacon Collector"),
     favoriteTcg: profile.favorite_tcg || "Cards",
-    favoriteSet: profile.favorite_set || "Not set yet",
-    location: profile.location || "Online",
-    collectorSince: profile.collector_since || "Not set yet",
-    bio: profile.bio || "This Beacon profile is still being filled out.",
+    favoriteSet: profile.favorite_set ?? "",
+    location: profile.location ?? "",
+    collectorSince: profile.collector_since ?? "",
+    bio: profile.bio ?? "",
     avatar: profile.avatar || "",
     profileAccentColor: profile.profile_accent_color || "#2563EB",
     profileBanner: profile.profile_banner || "",
@@ -250,17 +250,23 @@ function CommunityProfile() {
             </div>
           </div>
 
-          <p className="bc-profile-bio">{profile.bio}</p>
+          {profile.bio && <p className="bc-profile-bio">{profile.bio}</p>}
 
-          <div className="bc-profile-meta">
-            <span>
-              <strong>{profile.location}</strong>
-            </span>
-            <span>
-              {profile.isStore ? "Store since" : "Collecting since"}{" "}
-              <strong>{profile.collectorSince}</strong>
-            </span>
-          </div>
+          {(profile.location || profile.collectorSince) && (
+            <div className="bc-profile-meta">
+              {profile.location && (
+                <span>
+                  <strong>{profile.location}</strong>
+                </span>
+              )}
+              {profile.collectorSince && (
+                <span>
+                  {profile.isStore ? "Store since" : "Collecting since"}{" "}
+                  <strong>{profile.collectorSince}</strong>
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="bc-profile-stats">
             <div className="bc-stat-tile">
@@ -271,10 +277,12 @@ function CommunityProfile() {
               <span>{profile.isStore ? "Shop Focus" : "Favorite TCG"}</span>
               <strong>{profile.favoriteTcg}</strong>
             </div>
-            <div className="bc-stat-tile">
-              <span>{profile.isStore ? "Known For" : "Favorite Set"}</span>
-              <strong>{profile.favoriteSet}</strong>
-            </div>
+            {profile.favoriteSet && (
+              <div className="bc-stat-tile">
+                <span>{profile.isStore ? "Known For" : "Favorite Set"}</span>
+                <strong>{profile.favoriteSet}</strong>
+              </div>
+            )}
             {profile.isStore && (
               <div className="bc-stat-tile">
                 <span>Events</span>

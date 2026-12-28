@@ -27,10 +27,10 @@ const defaultProfile = {
   username: "Beacon Collector",
   accountType: "Collector",
   favoriteTcg: "Pokémon",
-  favoriteSet: "Team Rocket Returns",
-  location: "Sacramento, CA",
-  collectorSince: "2026",
-  bio: "Collecting since I was a kid. Always looking for vintage holos.",
+  favoriteSet: "",
+  location: "",
+  collectorSince: "",
+  bio: "",
   avatar: "",
   featuredCardId: "",
   profileAccentColor: "#2563EB",
@@ -43,21 +43,21 @@ function toAppProfile(profile) {
 
   return {
     ...defaultProfile,
-    username: profile.username || defaultProfile.username,
-    accountType: profile.account_type || profile.accountType || "Collector",
-    favoriteTcg: profile.favorite_tcg || defaultProfile.favoriteTcg,
-    favoriteSet: profile.favorite_set || defaultProfile.favoriteSet,
-    location: profile.location || defaultProfile.location,
-    collectorSince: profile.collector_since || defaultProfile.collectorSince,
-    bio: profile.bio || defaultProfile.bio,
-    avatar: profile.avatar || "",
-    featuredCardId: profile.featured_card_id || "",
+    username: profile.username ?? defaultProfile.username,
+    accountType: profile.account_type ?? profile.accountType ?? "Collector",
+    favoriteTcg: profile.favorite_tcg ?? defaultProfile.favoriteTcg,
+    favoriteSet: profile.favorite_set ?? "",
+    location: profile.location ?? "",
+    collectorSince: profile.collector_since ?? "",
+    bio: profile.bio ?? "",
+    avatar: profile.avatar ?? "",
+    featuredCardId: profile.featured_card_id ?? "",
     profileAccentColor:
       profile.profile_accent_color ||
       profile.profileAccentColor ||
       defaultProfile.profileAccentColor,
-    profileBanner: profile.profile_banner || profile.profileBanner || "",
-    profileTagline: profile.profile_tagline || profile.profileTagline || "",
+    profileBanner: profile.profile_banner ?? profile.profileBanner ?? "",
+    profileTagline: profile.profile_tagline ?? profile.profileTagline ?? "",
   };
 }
 
@@ -488,20 +488,34 @@ function Profile() {
             </div>
           )}
 
-          <p className="bc-profile-bio">{activeProfile.bio}</p>
+          {activeProfile.bio && (
+            <p className="bc-profile-bio">{activeProfile.bio}</p>
+          )}
 
-          <div className="bc-profile-meta">
-            <span>
-              <strong>{activeProfile.location || "Online"}</strong>
-            </span>
-            <span>
-              Favorite Set: <strong>{activeProfile.favoriteSet || "Not set"}</strong>
-            </span>
-            <span>
-              {activeProfile.accountType === "Store" ? "Store since" : "Collecting since"}{" "}
-              <strong>{activeProfile.collectorSince || "2026"}</strong>
-            </span>
-          </div>
+          {(activeProfile.location ||
+            activeProfile.favoriteSet ||
+            activeProfile.collectorSince) && (
+            <div className="bc-profile-meta">
+              {activeProfile.location && (
+                <span>
+                  <strong>{activeProfile.location}</strong>
+                </span>
+              )}
+              {activeProfile.favoriteSet && (
+                <span>
+                  Favorite Set: <strong>{activeProfile.favoriteSet}</strong>
+                </span>
+              )}
+              {activeProfile.collectorSince && (
+                <span>
+                  {activeProfile.accountType === "Store"
+                    ? "Store since"
+                    : "Collecting since"}{" "}
+                  <strong>{activeProfile.collectorSince}</strong>
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="bc-profile-stats">
             <div className="bc-stat-tile">
@@ -541,7 +555,7 @@ function Profile() {
           <div className="bc-section-head">
             <div>
               <h3>Edit Profile</h3>
-              <p>Keep it simple — your cards stay the highlight.</p>
+              <p>Optional fields can be left blank anytime for privacy — blank fields stay hidden on your public profile.</p>
             </div>
           </div>
 
@@ -580,8 +594,9 @@ function Profile() {
             </label>
 
             <label>
-              <span>Favorite Set</span>
+              <span>Favorite Set (Optional)</span>
               <input
+                placeholder="Leave blank to hide"
                 value={draftProfile.favoriteSet}
                 onChange={(event) =>
                   setDraftProfile({ ...draftProfile, favoriteSet: event.target.value })
@@ -590,8 +605,9 @@ function Profile() {
             </label>
 
             <label>
-              <span>Location</span>
+              <span>Location (Optional)</span>
               <input
+                placeholder="City / State — leave blank for privacy"
                 value={draftProfile.location}
                 onChange={(event) =>
                   setDraftProfile({ ...draftProfile, location: event.target.value })
@@ -600,8 +616,13 @@ function Profile() {
             </label>
 
             <label>
-              <span>{draftProfile.accountType === "Store" ? "Store Since" : "Collector Since"}</span>
+              <span>
+                {draftProfile.accountType === "Store"
+                  ? "Store Since (Optional)"
+                  : "Collector Since (Optional)"}
+              </span>
               <input
+                placeholder="e.g. 2026"
                 value={draftProfile.collectorSince}
                 onChange={(event) =>
                   setDraftProfile({ ...draftProfile, collectorSince: event.target.value })
@@ -610,7 +631,7 @@ function Profile() {
             </label>
 
             <label className="bc-editor-wide">
-              <span>Short Tagline</span>
+              <span>Short Tagline (Optional)</span>
               <input
                 placeholder="e.g. Chasing vintage holos & slabbed rookies"
                 value={draftProfile.profileTagline}
@@ -621,8 +642,9 @@ function Profile() {
             </label>
 
             <label className="bc-editor-wide">
-              <span>Bio</span>
+              <span>Bio (Optional)</span>
               <textarea
+                placeholder="Share a little about what you collect — or leave blank"
                 value={draftProfile.bio}
                 onChange={(event) =>
                   setDraftProfile({ ...draftProfile, bio: event.target.value })

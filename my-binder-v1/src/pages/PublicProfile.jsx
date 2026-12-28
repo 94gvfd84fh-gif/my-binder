@@ -10,10 +10,10 @@ const defaultProfile = {
   username: "Beacon Collector",
   accountType: "Collector",
   favoriteTcg: "Pokémon",
-  favoriteSet: "Team Rocket Returns",
-  location: "Sacramento, CA",
-  collectorSince: "2026",
-  bio: "Collecting since I was a kid. Always looking for vintage holos.",
+  favoriteSet: "",
+  location: "",
+  collectorSince: "",
+  bio: "",
   avatar: "",
   featuredCardId: "",
   profileAccentColor: "#2563EB",
@@ -26,21 +26,21 @@ function toAppProfile(profile) {
 
   return {
     ...defaultProfile,
-    username: profile.username || defaultProfile.username,
-    accountType: profile.account_type || profile.accountType || "Collector",
-    favoriteTcg: profile.favorite_tcg || defaultProfile.favoriteTcg,
-    favoriteSet: profile.favorite_set || defaultProfile.favoriteSet,
-    location: profile.location || defaultProfile.location,
-    collectorSince: profile.collector_since || defaultProfile.collectorSince,
-    bio: profile.bio || defaultProfile.bio,
-    avatar: profile.avatar || "",
-    featuredCardId: profile.featured_card_id || "",
+    username: profile.username ?? defaultProfile.username,
+    accountType: profile.account_type ?? profile.accountType ?? "Collector",
+    favoriteTcg: profile.favorite_tcg ?? defaultProfile.favoriteTcg,
+    favoriteSet: profile.favorite_set ?? "",
+    location: profile.location ?? "",
+    collectorSince: profile.collector_since ?? "",
+    bio: profile.bio ?? "",
+    avatar: profile.avatar ?? "",
+    featuredCardId: profile.featured_card_id ?? "",
     profileAccentColor:
       profile.profile_accent_color ||
       profile.profileAccentColor ||
       defaultProfile.profileAccentColor,
-    profileBanner: profile.profile_banner || profile.profileBanner || "",
-    profileTagline: profile.profile_tagline || profile.profileTagline || "",
+    profileBanner: profile.profile_banner ?? profile.profileBanner ?? "",
+    profileTagline: profile.profile_tagline ?? profile.profileTagline ?? "",
   };
 }
 
@@ -170,20 +170,32 @@ function PublicProfile() {
             </div>
           </div>
 
-          <p className="bc-profile-bio">{collectorProfile.bio}</p>
+          {collectorProfile.bio && (
+            <p className="bc-profile-bio">{collectorProfile.bio}</p>
+          )}
 
-          <div className="bc-profile-meta">
-            <span>
-              <strong>{collectorProfile.location || "Online"}</strong>
-            </span>
-            <span>
-              Favorite Set: <strong>{collectorProfile.favoriteSet || "Not set"}</strong>
-            </span>
-            <span>
-              {isStoreAccount ? "Store since" : "Collecting since"}{" "}
-              <strong>{collectorProfile.collectorSince}</strong>
-            </span>
-          </div>
+          {(collectorProfile.location ||
+            collectorProfile.favoriteSet ||
+            collectorProfile.collectorSince) && (
+            <div className="bc-profile-meta">
+              {collectorProfile.location && (
+                <span>
+                  <strong>{collectorProfile.location}</strong>
+                </span>
+              )}
+              {collectorProfile.favoriteSet && (
+                <span>
+                  Favorite Set: <strong>{collectorProfile.favoriteSet}</strong>
+                </span>
+              )}
+              {collectorProfile.collectorSince && (
+                <span>
+                  {isStoreAccount ? "Store since" : "Collecting since"}{" "}
+                  <strong>{collectorProfile.collectorSince}</strong>
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="bc-profile-stats">
             <div className="bc-stat-tile">
