@@ -200,141 +200,37 @@ async function searchYugiohCards(searchTerm) {
   return results.slice(0, 40);
 }
 
-let onePieceCache = null;
+const TCG_SEARCH_API_BASE =
+  typeof window !== "undefined" &&
+  window.location.protocol !== "capacitor:" &&
+  window.location.protocol !== "ionic:" &&
+  window.location.hostname !== "localhost"
+    ? ""
+    : "https://beacon-collect.vercel.app";
 
-async function loadOnePieceCards() {
-  if (onePieceCache) {
-    return onePieceCache;
-  }
-
-  const [setsResult, decksResult] = await Promise.allSettled([
-    fetch("https://optcgapi.com/api/allSetCards/").then((res) => {
-      if (!res.ok) throw new Error("Failed to load One Piece set cards");
-      return res.json();
-    }),
-    fetch("https://optcgapi.com/api/allSTCards/").then((res) => {
-      if (!res.ok) return [];
-      return res.json();
-    }),
-  ]);
-
-  const setCards =
-    setsResult.status === "fulfilled" && Array.isArray(setsResult.value)
-      ? setsResult.value
-      : [];
-  const deckCards =
-    decksResult.status === "fulfilled" && Array.isArray(decksResult.value)
-      ? decksResult.value
-      : [];
-
-  if (setCards.length === 0 && deckCards.length === 0) {
-    throw new Error("Failed to search One Piece cards");
-  }
-
-  onePieceCache = [...setCards, ...deckCards];
-  return onePieceCache;
-}
-
-async function searchOnePieceCards(searchTerm) {
+async function searchViaBeaconApi(game, searchTerm) {
   const cleaned = searchTerm.trim().replace(/\s+/g, " ");
   if (!cleaned) return [];
 
-  const allCards = await loadOnePieceCards();
-  const seen = new Set();
-  const results = [];
-
-  for (const card of allCards) {
-    const name = card.card_name || "";
-    const setName = card.set_name || "";
-    const cardNumber = card.card_set_id || card.card_number || "";
-    const haystack = `${name} ${setName} ${cardNumber} ${card.card_type || ""}`;
-
-    if (!matchesAllWords(haystack, cleaned)) {
-      continue;
-    }
-
-    const key = `${card.card_image_id || cardNumber}-${name}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    const price = Number(card.market_price || card.inventory_price || 0);
-
-    results.push({
-      apiId: `op-${key}`,
-      name,
-      set: setName,
-      cardNumber,
-      rarity: card.rarity || card.card_type || "",
-      image: card.card_image || "",
-      value: price > 0 ? price : "",
-    });
-
-    if (results.length >= 40) {
-      break;
-    }
-  }
-
-  return results;
-}
-
-let unionArenaCache = null;
-
-async function loadUnionArenaCards() {
-  if (unionArenaCache) {
-    return unionArenaCache;
-  }
-
+  const params = new URLSearchParams({ game, q: cleaned });
   const response = await fetch(
-    "https://raw.githubusercontent.com/apitcg/union-arena-tcg-data/main/cards/en/general.json"
+    `${TCG_SEARCH_API_BASE}/api/tcg-search?${params.toString()}`
   );
 
   if (!response.ok) {
-    throw new Error("Failed to search Union Arena cards");
+    throw new Error(`Failed to search ${game} cards`);
   }
 
   const data = await response.json();
-  unionArenaCache = Array.isArray(data) ? data : [];
-  return unionArenaCache;
+  return Array.isArray(data.results) ? data.results : [];
+}
+
+async function searchOnePieceCards(searchTerm) {
+  return searchViaBeaconApi("one-piece", searchTerm);
 }
 
 async function searchUnionArenaCards(searchTerm) {
-  const cleaned = searchTerm.trim().replace(/\s+/g, " ");
-  if (!cleaned) return [];
-
-  const allCards = await loadUnionArenaCards();
-  const seen = new Set();
-  const results = [];
-
-  for (const card of allCards) {
-    const name = card.name || "";
-    const setName = card.set?.name || "";
-    const cardNumber = card.code || card.id || "";
-    const haystack = `${name} ${setName} ${cardNumber} ${card.type || ""} ${card.affinity || ""}`;
-
-    if (!matchesAllWords(haystack, cleaned)) {
-      continue;
-    }
-
-    const key = card.id || `${cardNumber}-${name}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    results.push({
-      apiId: `ua-${key}`,
-      name,
-      set: setName,
-      cardNumber,
-      rarity: card.rarity || card.type || "",
-      image: card.images?.large || card.images?.small || "",
-      value: "",
-    });
-
-    if (results.length >= 40) {
-      break;
-    }
-  }
-
-  return results;
+  return searchViaBeaconApi("union-arena", searchTerm);
 }
 
 export async function searchCardsByType(cardType, searchTerm) {
