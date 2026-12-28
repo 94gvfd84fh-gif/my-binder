@@ -3,13 +3,11 @@ import { Link } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { AuthContext } from "../context/AuthContext";
-import { UserPreferencesContext } from "../context/UserPreferencesContext";
 import { DialogContext } from "../context/DialogContext";
 import {
   getProfile,
   isUsernameAvailable,
   saveProfile,
-  publishProfile,
 } from "../services/profileService";
 import StoreEvents from "../components/StoreEvents";
 import "../styles/profileClean.css";
@@ -85,7 +83,6 @@ function Profile() {
   const { user } = useContext(AuthContext);
   const { showToast, confirmAction } = useContext(DialogContext);
   const { cards, cardsLoading, cardsError, replaceCards } = useContext(CardContext);
-  const { followedCollectors } = useContext(UserPreferencesContext);
   const {
     binders,
     binderGoals,
@@ -101,11 +98,8 @@ function Profile() {
   } = useContext(BinderContext);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isPreviewingPublic, setIsPreviewingPublic] = useState(false);
   const [collectorProfile, setCollectorProfile] = useState(defaultProfile);
   const [draftProfile, setDraftProfile] = useState(defaultProfile);
-  const [sharing, setSharing] = useState(null);
-  const [publishing, setPublishing] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const isStoreAccount = collectorProfile.accountType === "Store";
@@ -118,12 +112,6 @@ function Profile() {
         const supabaseProfile = await getProfile(user.id);
 
         if (supabaseProfile) {
-          if ("community_visible" in supabaseProfile) {
-            setSharing({
-              visible: supabaseProfile.community_visible,
-              names: supabaseProfile.shared_binders || [],
-            });
-          }
           const loaded = toAppProfile(supabaseProfile);
           setCollectorProfile(loaded);
           setDraftProfile(loaded);
@@ -194,27 +182,6 @@ function Profile() {
     cardCount: cards.filter((card) => cardBelongsToBinder(card, binderName)).length,
     visibility: getBinderVisibility(binderName),
   }));
-
-  async function publish(visible) {
-    setPublishing(true);
-    try {
-      const names = visible
-        ? sharing.names.filter(
-            (name) => binders.includes(name) && getBinderVisibility(name) !== "Private"
-          )
-        : [];
-      await publishProfile(user.id, visible, names);
-      setSharing({ visible, names });
-      showToast(
-        visible ? "Community sharing saved." : "Your profile and binders are hidden.",
-        "success"
-      );
-    } catch {
-      showToast("Sharing could not be updated. Reload and try again.", "error");
-    } finally {
-      setPublishing(false);
-    }
-  }
 
   async function persistProfile(updatedProfile, successMessage = "Profile saved.") {
     if (!user) return false;
@@ -453,37 +420,19 @@ function Profile() {
                 className="primary-button"
                 type="button"
                 onClick={() => {
-                  setIsPreviewingPublic((current) => !current);
-                  setIsEditingProfile(false);
+                  if (isEditingProfile) {
+                    setDraftProfile(collectorProfile);
+                    setIsEditingProfile(false);
+                  } else {
+                    setDraftProfile(collectorProfile);
+                    setIsEditingProfile(true);
+                  }
                 }}
               >
-                {isPreviewingPublic ? "Exit Public View" : "Public View"}
+                {isEditingProfile ? "Cancel" : "Edit Profile"}
               </button>
-              {!isPreviewingPublic && (
-                <button
-                  className="primary-button"
-                  type="button"
-                  onClick={() => {
-                    if (isEditingProfile) {
-                      setDraftProfile(collectorProfile);
-                      setIsEditingProfile(false);
-                    } else {
-                      setDraftProfile(collectorProfile);
-                      setIsEditingProfile(true);
-                    }
-                  }}
-                >
-                  {isEditingProfile ? "Cancel" : "Edit Profile"}
-                </button>
-              )}
             </div>
           </div>
-
-          {isPreviewingPublic && (
-            <div className="bc-preview-pill">
-              Showing how your profile looks to other collectors.
-            </div>
-          )}
 
           {activeProfile.bio && (
             <p className="bc-profile-bio">{activeProfile.bio}</p>
@@ -519,12 +468,10 @@ function Profile() {
               <span>Owned Cards</span>
               <strong>{ownedCards.length}</strong>
             </div>
-            {!isPreviewingPublic && (
-              <div className="bc-stat-tile">
-                <span>Est. Value</span>
-                <strong>${totalValue.toLocaleString()}</strong>
-              </div>
-            )}
+            <div className="bc-stat-tile">
+              <span>Est. Value</span>
+              <strong>${totalValue.toLocaleString()}</strong>
+            </div>
             <div className="bc-stat-tile">
               <span>For Trade</span>
               <strong>{tradeCards}</strong>
@@ -533,21 +480,11 @@ function Profile() {
               <span>Graded</span>
               <strong>{gradedCards}</strong>
             </div>
-            <div className="bc-stat-tile">
-              <span>Public Binders</span>
-              <strong>{publicBinders.length}</strong>
-            </div>
-            {!isPreviewingPublic && (
-              <div className="bc-stat-tile">
-                <span>Following</span>
-                <strong>{followedCollectors.length}</strong>
-              </div>
-            )}
           </div>
         </div>
       </section>
 
-      {isEditingProfile && !isPreviewingPublic && (
+      {isEditingProfile && (
         <form className="bc-section" onSubmit={handleSaveEdits}>
           <div className="bc-section-head">
             <div>
@@ -793,99 +730,39 @@ function Profile() {
         )}
       </section>
 
-      {isStoreAccount && !isPreviewingPublic && <StoreEvents />}
+      {isStoreAccount && <StoreEvents />}
 
-      {!isPreviewingPublic && sharing && (
-        <details className="bc-disclosure">
-          <summary>
-            Community Sharing · {sharing.visible ? "Listed" : "Hidden"}
-          </summary>
-          <div className="bc-disclosure-body">
-            <p>
-              When listed, signed-in members can see your username, bio, location, avatar, banner, and any binders you check below.
-            </p>
-            <div className="bc-checkbox-list">
-              {binders
-                .filter((name) => getBinderVisibility(name) !== "Private")
-                .map((name) => (
-                  <label key={name}>
-                    <input
-                      type="checkbox"
-                      disabled={publishing}
-                      checked={sharing.names.includes(name)}
-                      onChange={(e) =>
-                        setSharing({
-                          ...sharing,
-                          names: e.target.checked
-                            ? [...sharing.names, name]
-                            : sharing.names.filter((n) => n !== name),
-                        })
-                      }
-                    />
-                    {name}
-                  </label>
-                ))}
-            </div>
-            <div className="bc-profile-actions">
+      <details className="bc-disclosure">
+        <summary>Backup &amp; Restore</summary>
+        <div className="bc-disclosure-body">
+          <div className="bc-backup-grid">
+            <div className="bc-backup-box">
+              <h4>Export Backup</h4>
+              <p>Save a JSON copy of your cards, binders, covers, and profile.</p>
               <button
                 className="primary-button"
-                disabled={publishing || binderSettingsLoading}
-                onClick={() => publish(true)}
+                disabled={binderSettingsLoading || cardsLoading || Boolean(cardsError)}
+                onClick={exportCollection}
               >
-                {sharing.visible ? "Save Sharing" : "Publish to Community"}
+                Export JSON
               </button>
-              {sharing.visible && (
-                <>
-                  <button
-                    className="secondary-button"
-                    disabled={publishing}
-                    onClick={() => publish(false)}
-                  >
-                    Hide Profile
-                  </button>
-                  <Link className="secondary-button" to={"/community/profile/" + user.id}>
-                    View as Member
-                  </Link>
-                </>
-              )}
             </div>
-          </div>
-        </details>
-      )}
-
-      {!isPreviewingPublic && (
-        <details className="bc-disclosure">
-          <summary>Backup &amp; Restore</summary>
-          <div className="bc-disclosure-body">
-            <div className="bc-backup-grid">
-              <div className="bc-backup-box">
-                <h4>Export Backup</h4>
-                <p>Save a JSON copy of your cards, binders, covers, and profile.</p>
-                <button
-                  className="primary-button"
+            <div className="bc-backup-box">
+              <h4>Import Backup</h4>
+              <p>Restore a previously exported Beacon Collect JSON file.</p>
+              <label className="bc-file-button">
+                Choose File
+                <input
+                  type="file"
+                  accept="application/json"
                   disabled={binderSettingsLoading || cardsLoading || Boolean(cardsError)}
-                  onClick={exportCollection}
-                >
-                  Export JSON
-                </button>
-              </div>
-              <div className="bc-backup-box">
-                <h4>Import Backup</h4>
-                <p>Restore a previously exported Beacon Collect JSON file.</p>
-                <label className="bc-file-button">
-                  Choose File
-                  <input
-                    type="file"
-                    accept="application/json"
-                    disabled={binderSettingsLoading || cardsLoading || Boolean(cardsError)}
-                    onChange={importCollection}
-                  />
-                </label>
-              </div>
+                  onChange={importCollection}
+                />
+              </label>
             </div>
           </div>
-        </details>
-      )}
+        </div>
+      </details>
     </div>
   );
 }
