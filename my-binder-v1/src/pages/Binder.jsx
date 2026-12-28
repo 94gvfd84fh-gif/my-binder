@@ -34,13 +34,10 @@ function BinderView({ initialBinder }) {
     binderSettingsLoading,
     binderSettingsError,
     binderGoals,
-    BINDER_VISIBILITY,
     addBinder,
     renameBinder,
     deleteBinder,
     setBinderGoal,
-    getBinderVisibility,
-    setBinderVisibilityStatus,
     getBinderColor,
     setBinderColor,
     getBinderCover,
@@ -65,7 +62,6 @@ function BinderView({ initialBinder }) {
   const [dragOverSlotNumber, setDragOverSlotNumber] = useState(0);
 
   const selectedBinderIsDefault = isDefaultBinder(selectedBinder);
-  const selectedBinderVisibility = getBinderVisibility(selectedBinder);
   const selectedBinderColor = getBinderColor(selectedBinder);
   const selectedBinderCover = {
     ...getDefaultCover(selectedBinder, selectedBinderColor),
@@ -139,18 +135,6 @@ function BinderView({ initialBinder }) {
       title: "This custom binder is empty",
       text: "Use the Add Card picker above to add cards without removing them from their primary binder.",
     };
-  }
-
-  function getVisibilityDescription() {
-    if (selectedBinderVisibility === BINDER_VISIBILITY.PUBLIC) {
-      return "Select this binder under Profile → Community sharing to publish it.";
-    }
-
-    if (selectedBinderVisibility === BINDER_VISIBILITY.TRADE_VISIBLE) {
-      return "Select this binder under Profile → Community sharing to show it to signed-in members.";
-    }
-
-    return "Only you can see this binder.";
   }
 
   function getSlotLabel(binderName, slotNumber) {
@@ -552,25 +536,6 @@ function BinderView({ initialBinder }) {
             Next
           </button>
         </div>
-      </div>
-
-      <div className="binder-visibility-panel">
-        <div>
-          <p className="page-label">BINDER VISIBILITY</p>
-          <h3>{selectedBinderVisibility}</h3>
-          <p>{getVisibilityDescription()}</p>
-        </div>
-
-        <select
-          value={selectedBinderVisibility}
-          onChange={(event) =>
-            setBinderVisibilityStatus(selectedBinder, event.target.value)
-          }
-        >
-          <option>{BINDER_VISIBILITY.PRIVATE}</option>
-          <option>{BINDER_VISIBILITY.PUBLIC}</option>
-          <option>{BINDER_VISIBILITY.TRADE_VISIBLE}</option>
-        </select>
       </div>
 
       <div className="binder-color-panel">
