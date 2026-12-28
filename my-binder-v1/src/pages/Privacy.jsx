@@ -52,6 +52,11 @@ const policySections = [
       "We use data to run the app, save your collection, show your public profile choices, improve product features, troubleshoot issues, and develop future collector tools.",
   },
   {
+    title: "Age Requirement",
+    body:
+      "Beacon Collect is intended for users aged 13 and older. We do not knowingly collect personal information from children under 13. If we learn an account belongs to someone under 13, we will delete it promptly.",
+  },
+  {
     title: "Data Deletion",
     body:
       "You can permanently delete your Beacon Collect account and all saved data directly inside the app under Account → Delete account. You can also contact support at beaconcollectapp@gmail.com for help with deletion requests.",

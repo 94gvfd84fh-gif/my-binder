@@ -336,3 +336,34 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
   color: #1e293b !important;
   font-weight: 600;
 }
+
+/* 13+ & Terms consent checkbox on Create Account */
+.auth-consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auth-consent-row input[type="checkbox"] {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  accent-color: #06b6d4;
+  cursor: pointer;
+}
+
+.auth-consent-row a {
+  color: #38bdf8;
+  text-decoration: underline;
+}

@@ -53,6 +53,7 @@ function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTermsAndAge, setAcceptedTermsAndAge] = useState(false);
   const [accountPassword, setAccountPassword] = useState("");
   const [confirmAccountPassword, setConfirmAccountPassword] = useState("");
   const [message, setMessage] = useState(linkFailed ?
@@ -124,6 +125,13 @@ function Auth() {
       return false;
     }
 
+    if (isSignup && !acceptedTermsAndAge) {
+      setMessage(
+        "Please confirm you are at least 13 years old and agree to the Terms of Use and Privacy Policy."
+      );
+      return false;
+    }
+
     return true;
   }
 
@@ -143,6 +151,10 @@ function Auth() {
           password,
           options: {
             emailRedirectTo: getAuthRedirectUrl(),
+            data: {
+              age_confirmed_13_plus: true,
+              terms_accepted_at: new Date().toISOString(),
+            },
           },
         })
       : supabase.auth.signInWithPassword({
@@ -511,16 +523,31 @@ function Auth() {
           </label>
 
           {isSignup && (
-            <label className="auth-field">
-              <span>Confirm password</span>
-              <input
-                type="password"
-                placeholder="Re-enter your password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                autoComplete="new-password"
-              />
-            </label>
+            <>
+              <label className="auth-field">
+                <span>Confirm password</span>
+                <input
+                  type="password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  autoComplete="new-password"
+                />
+              </label>
+
+              <label className="auth-consent-row">
+                <input
+                  type="checkbox"
+                  checked={acceptedTermsAndAge}
+                  onChange={(event) => setAcceptedTermsAndAge(event.target.checked)}
+                />
+                <span>
+                  I confirm I am at least <strong>13 years old</strong> and agree to the{" "}
+                  <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and{" "}
+                  <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+                </span>
+              </label>
+            </>
           )}
 
           <button className="primary-button" type="submit" disabled={isSending}>
