@@ -342,7 +342,7 @@ function Auth() {
         <PageHeader
           label="BEACON COLLECT ACCOUNT"
           title="Your account is ready"
-          description="You can now save your collection, profile, binders, and community activity."
+          description="You can now save your collection, digital binders, wishlist, and trade list."
         />
 
         <div className="auth-card signed-in-card account-home-card">
@@ -352,7 +352,7 @@ function Auth() {
               <h2>{username}</h2>
               <p>
                 Your Beacon account is active. Manage your profile, collection,
-                binders, wishlist items, and community activity from one place.
+                binders, wishlist items, and trade list from one place.
               </p>
             </div>
 

@@ -34,15 +34,15 @@ const collectorNextSteps = [
 const storeNextSteps = [
   {
     title: "Complete your store profile",
-    description: "Add your shop location, specialty, and what collectors can expect.",
+    description: "Add your shop location, specialty, and what you carry.",
   },
   {
-    title: "Post your first event",
-    description: "Add a trade night, card show, release event, or shop meetup.",
+    title: "Add your inventory",
+    description: "Track singles, graded slabs, prices, and trade items in digital binders.",
   },
   {
-    title: "Share your profile",
-    description: "Let collectors save your shop and follow what is happening locally.",
+    title: "Organize showcase binders",
+    description: "Group your best cards into custom 9-pocket digital binders.",
   },
 ];
 
@@ -166,7 +166,7 @@ function Onboarding({ onComplete }) {
       <PageHeader
         label="WELCOME TO BEACON COLLECT"
         title="Set up your account"
-        description="Create the profile collectors and shops will see across Beacon."
+        description="Set up your personal profile and get your digital collection ready."
       />
 
       <section className="onboarding-launch-card">
@@ -174,8 +174,8 @@ function Onboarding({ onComplete }) {
           <p className="page-label">SETUP</p>
           <h2>Make Beacon yours.</h2>
           <p>
-            This setup decides how your account appears in community search,
-            public profiles, saved shops, events, binders, and collector discovery.
+            Set up your username, card preferences, and profile in under a minute
+            so your collection is ready to go.
           </p>
 
           <div className="onboarding-progress-list">
@@ -213,7 +213,7 @@ function Onboarding({ onComplete }) {
                   onClick={() => setAccountType("Collector")}
                 >
                   <span>Collector</span>
-                  <small>Track cards, binders, trades, values, wishlists, and your public profile.</small>
+                  <small>Track cards, digital binders, trades, values, and wishlists.</small>
                 </button>
 
                 <button
@@ -222,7 +222,7 @@ function Onboarding({ onComplete }) {
                   onClick={() => setAccountType("Store")}
                 >
                   <span>Store</span>
-                  <small>Post events, trade nights, card shows, and shop activity for collectors.</small>
+                  <small>Track shop inventory, showcase binders, singles, slabs, and prices.</small>
                 </button>
               </div>
             </div>
@@ -234,7 +234,7 @@ function Onboarding({ onComplete }) {
               <h2>{isStore ? "Set up your store profile" : "Set up your collector profile"}</h2>
               <p>
                 Keep this simple for now. You can update your profile, avatar,
-                featured card, and public binder settings later.
+                and binder settings anytime later.
               </p>
 
               <label>

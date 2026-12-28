@@ -478,7 +478,7 @@ function Profile() {
           <div className="bc-section-head">
             <div>
               <h3>Edit Profile</h3>
-              <p>Optional fields can be left blank anytime for privacy — blank fields stay hidden on your public profile.</p>
+              <p>Optional fields can be left blank anytime for privacy — blank fields stay hidden on your profile.</p>
             </div>
           </div>
 
