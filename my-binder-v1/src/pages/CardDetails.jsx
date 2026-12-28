@@ -100,34 +100,37 @@ function CardDetails() {
                 {card.cardNumber || "-"} • {card.rarity || "Unknown Rarity"}
               </p>
             </div>
+          </div>
 
-            <div className="card-detail-actions">
-              {isWishlistCard && (
-                <button className="primary-button" onClick={markAsCollected}>
-                  Mark as Collected
-                </button>
-              )}
-
+          <div className="card-detail-actions">
+            {isWishlistCard && (
               <button
-                className="secondary-button"
-                onClick={() => setShowEditModal(true)}
+                className="primary-button card-action-primary"
+                onClick={markAsCollected}
               >
-                Edit Card
+                Mark as Collected
               </button>
+            )}
 
-              <a
-                className="secondary-button"
-                href={buildEbaySearchUrl(card)}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-              >
-                {isWishlistCard ? "Find on eBay ↗" : "Check Prices on eBay ↗"}
-              </a>
-            </div>
+            <button
+              className="secondary-button"
+              onClick={() => setShowEditModal(true)}
+            >
+              Edit Card
+            </button>
+
+            <a
+              className="secondary-button"
+              href={buildEbaySearchUrl(card)}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+            >
+              {isWishlistCard ? "Find on eBay ↗" : "Check Prices on eBay ↗"}
+            </a>
           </div>
 
           {hasEbayAffiliate() && (
-            <p style={{ fontSize: "0.75rem", color: "#94a3b8", margin: "-6px 0 12px" }}>
+            <p className="card-affiliate-note">
               eBay link supports Beacon Collect at no extra cost to you.
             </p>
           )}
