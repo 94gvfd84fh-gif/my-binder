@@ -169,32 +169,6 @@ function Auth() {
     setMessage("Signed in successfully.");
   }
 
-  async function handleMagicLink() {
-    if (!getCleanEmail()) {
-      setMessage("Enter your email first, then request a login link.");
-      return;
-    }
-
-    setIsSending(true);
-    setMessage("");
-
-    const { error } = await supabase.auth.signInWithOtp({
-      email: getCleanEmail(),
-      options: {
-        emailRedirectTo: getAuthRedirectUrl(),
-      },
-    });
-
-    setIsSending(false);
-
-    if (error) {
-      setMessage(error.message);
-      return;
-    }
-
-    setMessage("Check your email for a Beacon Collect login link.");
-  }
-
   async function handlePasswordReset() {
     if (!getCleanEmail()) {
       setMessage("Enter your email first, then request a password setup link.");
@@ -576,14 +550,6 @@ function Auth() {
             </label>
             <button type="button" disabled={isSending} onClick={verifyCode}>Verify reset code</button>
           </div> : <button type="button" className="auth-link-button" onClick={() => setShowCode(true)}>I have a reset code</button>)}
-          <button
-            className="auth-link-button"
-            type="button"
-            onClick={handleMagicLink}
-            disabled={isSending}
-          >
-            Email me a login link instead
-          </button>
 
           {message && <p className="auth-message">{message}</p>}
           <p className="auth-legal-row"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms" target="_blank" rel="noopener">Terms of use</a></p>
