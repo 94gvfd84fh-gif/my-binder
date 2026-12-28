@@ -42,6 +42,16 @@ const termsSections = [
       "Beacon Collect may limit, suspend, or remove accounts or content that violates these terms, harms the community, creates legal risk, or abuses the app.",
   },
   {
+    title: "Affiliate Links",
+    body:
+      "Beacon Collect includes optional affiliate links to eBay through the eBay Partner Network. We may earn a commission on qualifying purchases made through those links at no extra cost to you. Transactions on eBay are strictly between you and eBay/the seller.",
+  },
+  {
+    title: "Trademarks and Unofficial Fan Tool Notice",
+    body:
+      "Beacon Collect is an independent collecting tool and is not affiliated with, endorsed by, sponsored by, or officially connected to The Pokémon Company, Nintendo, Creatures Inc., GAME FREAK, Wizards of the Coast, Hasbro, Konami, Bandai, Shueisha, Toei Animation, or eBay. All card names, artwork, logos, and trademarks belong to their respective owners.",
+  },
+  {
     title: "Changes to Terms",
     body:
       "These terms may be updated as Beacon Collect grows. Continued use of the app means you accept the latest version of these terms.",
@@ -65,7 +75,7 @@ function Terms() {
       <section className="legal-page-card">
         <div className="legal-page-intro">
           <p className="page-label">LAST UPDATED</p>
-          <h2>July 16, 2026</h2>
+          <h2>December 28, 2026</h2>
           <p>
             These terms explain the basic expectations for using Beacon Collect.
             They will evolve with the product.

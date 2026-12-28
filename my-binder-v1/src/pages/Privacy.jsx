@@ -27,6 +27,21 @@ const policySections = [
       "If you submit feedback, Beacon Collect stores your message, feedback type, and account email so we can understand what to improve.",
   },
   {
+    title: "Camera and Photos",
+    body:
+      "Beacon Collect only accesses your camera or photo library when you choose to take or upload an image (such as a card photo, avatar, banner, or binder cover). We never access your photos in the background.",
+  },
+  {
+    title: "Third-Party Services and Card Search",
+    body:
+      "Beacon Collect uses Supabase for authentication and cloud storage, Vercel for hosting, and third-party card databases (such as Pokémon TCG API, Scryfall, YGOPRODeck, and public TCG catalogs) to return card details and images when you search. Only the search terms you enter are sent to retrieve results.",
+  },
+  {
+    title: "Affiliate Links",
+    body:
+      "Beacon Collect participates in the eBay Partner Network affiliate program. When you click optional eBay links on card detail pages and make a qualifying purchase, Beacon Collect may earn a small commission at no extra cost to you. eBay's own privacy policy applies once you leave Beacon Collect.",
+  },
+  {
     title: "Local Device Storage",
     body:
       "Beacon Collect may use local storage in your browser to remember app preferences, setup progress, saved events, followed collectors, saved shops, and temporary collection data when you are not signed in.",
@@ -60,7 +75,7 @@ function Privacy() {
       <section className="legal-page-card">
         <div className="legal-page-intro">
           <p className="page-label">LAST UPDATED</p>
-          <h2>December 27, 2026</h2>
+          <h2>December 28, 2026</h2>
           <p>
             This privacy policy explains what Beacon Collect collects, how the
             app uses that information, and how your account data is handled.
