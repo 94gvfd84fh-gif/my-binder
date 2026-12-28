@@ -88,8 +88,6 @@ function Profile() {
     binderGoals,
     binderVisibility,
     binderColors,
-    BINDER_VISIBILITY,
-    getBinderVisibility,
     binderCovers,
     binderCardLayouts,
     binderSlotLabels,
@@ -150,14 +148,6 @@ function Profile() {
     return getExtraBinders(card).includes(binderName);
   }
 
-  function isPublicBinder(binderName) {
-    const visibility = getBinderVisibility(binderName);
-    return (
-      visibility === BINDER_VISIBILITY.PUBLIC ||
-      visibility === BINDER_VISIBILITY.TRADE_VISIBLE
-    );
-  }
-
   const ownedCards = cards.filter((card) => getPrimaryBinder(card) !== "Wishlist");
   const totalValue = ownedCards.reduce((total, card) => total + Number(card.value || 0), 0);
   const tradeCards = ownedCards.filter(
@@ -177,10 +167,9 @@ function Profile() {
     .map(([type, count]) => ({ type, count }))
     .sort((a, b) => b.count - a.count);
 
-  const publicBinders = binders.filter(isPublicBinder).map((binderName) => ({
+  const binderCollection = binders.map((binderName) => ({
     name: binderName,
     cardCount: cards.filter((card) => cardBelongsToBinder(card, binderName)).length,
-    visibility: getBinderVisibility(binderName),
   }));
 
   async function persistProfile(updatedProfile, successMessage = "Profile saved.") {
@@ -705,19 +694,18 @@ function Profile() {
       <section className="bc-section">
         <div className="bc-section-head">
           <div>
-            <h3>Public Binders</h3>
-            <p>Change visibility anytime from the Binders page.</p>
+            <h3>Binder Collection</h3>
+            <p>Jump straight into any of your binders.</p>
           </div>
         </div>
-        {publicBinders.length > 0 ? (
+        {binderCollection.length > 0 ? (
           <div className="bc-binder-grid">
-            {publicBinders.map((binder) => (
+            {binderCollection.map((binder) => (
               <Link
                 key={binder.name}
                 className="bc-binder-card"
                 to={`/binder?view=${encodeURIComponent(binder.name)}`}
               >
-                <span className="bc-binder-badge">{binder.visibility}</span>
                 <strong>{binder.name}</strong>
                 <span>{binder.cardCount} {binder.cardCount === 1 ? "card" : "cards"}</span>
               </Link>
@@ -725,7 +713,7 @@ function Profile() {
           </div>
         ) : (
           <div className="bc-empty-note">
-            No public binders yet. Set a binder to Public or Trade Visible on the Binders page.
+            No binders yet. Create your first binder on the Binders page.
           </div>
         )}
       </section>
