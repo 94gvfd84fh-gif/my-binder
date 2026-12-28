@@ -551,7 +551,12 @@ function AddCardModal({ onClose, cardToEdit }) {
 
           {cardsError && <p className="auth-message">{cardsError}</p>}
 
-          <button type="button" onClick={handleSave} disabled={isSaving}>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={handleSave}
+            disabled={isSaving}
+          >
             {isSaving
               ? "Saving..."
               : cardToEdit

@@ -367,3 +367,124 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
   color: #38bdf8;
   text-decoration: underline;
 }
+
+/* =========================================================
+   Unified Beacon Button System (desktop + mobile)
+   Replaces leftover orange/grey/mismatched legacy buttons
+   ========================================================= */
+.app .primary-button,
+.auth-card .primary-button,
+.app .add-binder-form button,
+.app .add-card-to-binder-form button,
+.app .binder-goal-form button[type="submit"],
+.app .smart-search-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: none !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #2563eb, #06b6d4) !important;
+  color: #ffffff !important;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-decoration: none !important;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28) !important;
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.app .primary-button:hover:not(:disabled),
+.auth-card .primary-button:hover:not(:disabled),
+.app .add-binder-form button:hover:not(:disabled),
+.app .add-card-to-binder-form button:hover:not(:disabled),
+.app .binder-goal-form button[type="submit"]:hover:not(:disabled),
+.app .smart-search-row button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 30px rgba(6, 182, 212, 0.32) !important;
+  transform: translateY(-1px);
+}
+
+.app .secondary-button,
+.app .bc-file-button,
+.app .binder-controls button,
+.app .binder-goal-form button[type="button"],
+.auth-card .auth-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid rgba(6, 182, 212, 0.42) !important;
+  border-radius: 14px !important;
+  background: rgba(6, 182, 212, 0.1) !important;
+  color: #e0f2fe !important;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.app .secondary-button:hover:not(:disabled),
+.app .bc-file-button:hover:not(:disabled),
+.app .binder-controls button:hover:not(:disabled),
+.app .binder-goal-form button[type="button"]:hover:not(:disabled),
+.auth-card .auth-link-button:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.18) !important;
+  border-color: rgba(6, 182, 212, 0.65) !important;
+  transform: translateY(-1px);
+}
+
+/* Keep danger/destructive actions unmistakably red */
+.app .danger-button,
+.app .delete-button {
+  border: 1px solid rgba(248, 113, 113, 0.4) !important;
+  border-radius: 14px !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #fecaca !important;
+  min-height: 44px;
+  font-weight: 700;
+  box-shadow: none !important;
+}
+
+/* Keep Card Details & Profile hero action rows all matching solid cyan-blue */
+.app .card-detail-actions .primary-button,
+.app .card-detail-actions .secondary-button,
+.app .bc-profile-actions .primary-button,
+.app .bc-profile-actions .secondary-button {
+  border: none !important;
+  background: linear-gradient(135deg, #2563eb, #06b6d4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.28) !important;
+}
+
+/* Keep disabled buttons clearly dimmed */
+.app button:disabled,
+.auth-card button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Override legacy orange submit button in AddCardModal (leave search results untouched) */
+.app .add-card-form > button[type="submit"],
+.app .add-card-form .modal-save-button {
+  border: none !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #2563eb, #06b6d4) !important;
+  color: #ffffff !important;
+  min-height: 46px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28) !important;
+}
