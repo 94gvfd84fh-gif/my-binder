@@ -3,6 +3,7 @@ import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { DialogContext } from "../context/DialogContext";
 import { searchCardsByType, supportsCardSearch } from "../services/cardSearchApi";
+import { triggerHaptic } from "../utils/nativeFeatures";
 
 const CARD_TYPES = [
   "Pokémon",
@@ -276,6 +277,7 @@ function AddCardModal({ onClose, cardToEdit }) {
     setIsSaving(false);
 
     if (savedCard) {
+      triggerHaptic("success");
       showToast(
         cardToEdit ? "Changes saved!" : "Card added to your collection!",
         "success",

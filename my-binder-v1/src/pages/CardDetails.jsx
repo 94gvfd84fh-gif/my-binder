@@ -1,12 +1,15 @@
 import { useContext, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
+import { DialogContext } from "../context/DialogContext";
 import AddCardModal from "../components/AddCardModal";
 import { buildEbaySearchUrl, hasEbayAffiliate } from "../utils/affiliateLinks";
+import { shareContent, triggerHaptic } from "../utils/nativeFeatures";
 
 function CardDetails() {
   const { id } = useParams();
   const { cards, editCard } = useContext(CardContext);
+  const { showToast } = useContext(DialogContext);
   const [showEditModal, setShowEditModal] = useState(false);
 
   const card = cards.find((card) => Number(card.id) === Number(id));
@@ -56,7 +59,7 @@ function CardDetails() {
   async function markAsCollected() {
     const now = new Date().toISOString();
 
-    await editCard({
+    const saved = await editCard({
       ...card,
       status: "Keep",
       binder: "Main Collection",
@@ -64,6 +67,32 @@ function CardDetails() {
       updatedAt: now,
       createdAt: card.createdAt || now,
     });
+
+    if (saved) {
+      triggerHaptic("success");
+      showToast("Marked as collected!", "success", 6000);
+    }
+  }
+
+  async function handleShareCard() {
+    triggerHaptic("light");
+    const details = [
+      card.name,
+      card.set ? `(${card.set})` : "",
+      isGraded ? `· ${card.gradingCompany} ${card.grade || ""}`.trim() : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const result = await shareContent({
+      title: `${card.name} — Beacon Collect`,
+      text: `Check out my ${details} on Beacon Collect!`,
+      url: "https://beacon-collect.vercel.app",
+    });
+
+    if (result === "copied") {
+      showToast("Card details copied to share!", "success");
+    }
   }
 
   return (
@@ -127,6 +156,14 @@ function CardDetails() {
             >
               {isWishlistCard ? "Find on eBay ↗" : "Check Prices on eBay ↗"}
             </a>
+
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={handleShareCard}
+            >
+              Share Card
+            </button>
           </div>
 
           {hasEbayAffiliate() && (

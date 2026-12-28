@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { DialogContext } from "../context/DialogContext";
+import { triggerHaptic } from "../utils/nativeFeatures";
 import PageHeader from "../ui/PageHeader";
 
 function getDefaultCover(binderName, binderColor) {
@@ -882,6 +883,7 @@ function BinderView({ initialBinder }) {
           if (!Number.isInteger(slot) || slot < 1 || slot > (totalPages + 1) * cardsPerPage) return;
           if (!resolvedCardSlots[movingCard?.id]) return;
           placeCardInSlot(movingCard.id, slot);
+          triggerHaptic("light");
           setPage(Math.ceil(slot / cardsPerPage));
           moveDialog.current.close();
         }}>
