@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
+import { supabase } from "../lib/supabaseClient";
+import { DialogContext } from "../context/DialogContext";
 import AddCardModal from "./AddCardModal";
 import "./mobileNav.css";
 
@@ -14,6 +16,18 @@ const tabs = [
 export default function MobileNav() {
   const menu = useRef(null);
   const [adding, setAdding] = useState(false);
+  const { showToast } = useContext(DialogContext);
+
+  async function handleLogout() {
+    menu.current.close();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      showToast(error.message || "Could not log out.", "error");
+    } else {
+      showToast("Logged out.", "success");
+    }
+  }
+
   return <>
     <button className="phone-menu" aria-haspopup="dialog" onClick={() => menu.current.showModal()}>
       <span aria-hidden="true">☰</span> Menu
@@ -28,6 +42,9 @@ export default function MobileNav() {
         ["/privacy", "Privacy"],
         ["/terms", "Terms"],
       ].map(([to, label]) => <NavLink key={to} to={to} onClick={() => menu.current.close()}>{label}</NavLink>)}
+      <button type="button" className="menu-logout-button" onClick={handleLogout}>
+        Log Out
+      </button>
     </dialog>
     <nav className="phone-tabs" aria-label="Main navigation">
       {tabs.map(([to, label, path]) => {
