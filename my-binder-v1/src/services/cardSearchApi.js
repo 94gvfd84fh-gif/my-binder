@@ -57,12 +57,22 @@ async function searchMagicCards(searchTerm) {
   });
 }
 
-async function searchYugiohCards(searchTerm) {
-  const cleaned = searchTerm.trim();
-  if (!cleaned) return [];
+function normalizeForMatch(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
 
+function matchesAllWords(cardName, searchTerm) {
+  const normalizedName = normalizeForMatch(cardName);
+  const words = normalizeForMatch(searchTerm).split(" ").filter(Boolean);
+  return words.every((word) => normalizedName.includes(word));
+}
+
+async function fetchYugiohByFname(query) {
   const params = new URLSearchParams({
-    fname: cleaned,
+    fname: query,
     num: "30",
     offset: "0",
   });
@@ -80,7 +90,43 @@ async function searchYugiohCards(searchTerm) {
   }
 
   const data = await response.json();
-  const cards = Array.isArray(data.data) ? data.data : [];
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+async function searchYugiohCards(searchTerm) {
+  const cleaned = searchTerm.trim().replace(/\s+/g, " ");
+  if (!cleaned) return [];
+
+  const candidateQueries = [cleaned];
+  if (cleaned.includes(" ")) {
+    // Handles cards like "Blue-Eyes", "Red-Eyes", "Odd-Eyes", "D/D/D", etc.
+    candidateQueries.push(cleaned.replace(/\s+/g, "-"));
+    const words = cleaned.split(" ").filter((word) => word.length >= 2);
+    if (words.length >= 2) {
+      const hyphenFirstTwo = `${words[0]}-${words[1]}`;
+      if (!candidateQueries.includes(hyphenFirstTwo)) {
+        candidateQueries.push(hyphenFirstTwo);
+      }
+      const longestWord = [...words].sort((a, b) => b.length - a.length)[0];
+      candidateQueries.push(longestWord);
+    }
+  }
+
+  const uniqueById = new Map();
+
+  for (const query of candidateQueries) {
+    const matches = await fetchYugiohByFname(query);
+    for (const card of matches) {
+      if (matchesAllWords(card.name, cleaned) && !uniqueById.has(card.id)) {
+        uniqueById.set(card.id, card);
+      }
+    }
+    if (uniqueById.size >= 15) {
+      break;
+    }
+  }
+
+  const cards = Array.from(uniqueById.values());
   const results = [];
 
   for (const card of cards) {
