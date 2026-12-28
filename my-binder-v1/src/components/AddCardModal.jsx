@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import { CardContext } from "../context/CardContext";
 import { BinderContext } from "../context/BinderContext";
 import { DialogContext } from "../context/DialogContext";
-import { searchPokemonCards } from "../services/pokemonApi";
+import { searchCardsByType, supportsCardSearch } from "../services/cardSearchApi";
 
 const CARD_TYPES = [
   "Pokémon",
@@ -110,7 +110,13 @@ function AddCardModal({ onClose, cardToEdit }) {
   );
   const [image, setImage] = useState(cardToEdit ? cardToEdit.image : "");
 
-  const isPokemon = cardType === "Pokémon";
+  const canSearchCards = supportsCardSearch(cardType);
+  const searchExample =
+    cardType === "Magic: The Gathering"
+      ? "Black Lotus"
+      : cardType === "Yu-Gi-Oh!"
+        ? "Blue-Eyes White Dragon"
+        : "Charizard";
 
   const primaryBinder =
     status === "Wishlist"
@@ -137,28 +143,33 @@ function AddCardModal({ onClose, cardToEdit }) {
   }
 
   async function handleCardSearch() {
-    if (!isPokemon) {
+    if (!canSearchCards || !searchTerm.trim()) {
       return;
     }
 
     try {
       setIsSearching(true);
-      const results = await searchPokemonCards(searchTerm);
+      const results = await searchCardsByType(cardType, searchTerm);
       setSearchResults(results);
+      if (results.length === 0) {
+        showToast(`No ${cardType} cards matched "${searchTerm.trim()}".`, "info");
+      }
     } catch {
-      showToast("Could not search Pokémon cards right now.", "error");
+      showToast(`Could not search ${cardType} cards right now.`, "error");
     } finally {
       setIsSearching(false);
     }
   }
 
   function selectSearchResult(result) {
-    setCardType("Pokémon");
     setName(result.name);
     setSet(result.set);
     setCardNumber(result.cardNumber);
     setRarity(result.rarity);
     setImage(result.image);
+    if (result.value && !value) {
+      setValue(String(result.value));
+    }
     setSearchResults([]);
     setSearchTerm("");
   }
@@ -290,15 +301,21 @@ function AddCardModal({ onClose, cardToEdit }) {
               ))}
             </select>
 
-            {!cardToEdit && isPokemon && (
+            {!cardToEdit && canSearchCards && (
               <>
-                <h3>Pokémon Smart Search</h3>
+                <h3>{cardType} Smart Search</h3>
 
                 <div className="smart-search-row">
                   <input
-                    placeholder="Search Pokémon card ex: Charizard"
+                    placeholder={`Search ${cardType} card ex: ${searchExample}`}
                     value={searchTerm}
                     onChange={(event) => setSearchTerm(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleCardSearch();
+                      }
+                    }}
                   />
 
                   <button type="button" onClick={handleCardSearch}>
@@ -333,7 +350,7 @@ function AddCardModal({ onClose, cardToEdit }) {
               </>
             )}
 
-            {!cardToEdit && !isPokemon && (
+            {!cardToEdit && !canSearchCards && (
               <div className="manual-entry-note">
                 <strong>Manual Entry</strong>
                 <span>
