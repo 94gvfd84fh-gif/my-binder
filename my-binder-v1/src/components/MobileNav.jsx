@@ -36,7 +36,6 @@ export default function MobileNav() {
       <form method="dialog"><strong>More pages</strong><button>Close</button></form>
       {[
         ["/trade-list", "Trade & sale"],
-        ["/u/collector", "Public view"],
         ["/auth", "Account"],
         ["/feedback", "Feedback"],
         ["/privacy", "Privacy"],

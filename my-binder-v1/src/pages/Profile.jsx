@@ -449,18 +449,15 @@ function Profile() {
             </div>
 
             <div className="bc-profile-actions">
-              <Link className="secondary-button" to="/u/collector">
-                Public View
-              </Link>
               <button
-                className="secondary-button"
+                className="primary-button"
                 type="button"
                 onClick={() => {
                   setIsPreviewingPublic((current) => !current);
                   setIsEditingProfile(false);
                 }}
               >
-                {isPreviewingPublic ? "Exit Preview" : "Preview"}
+                {isPreviewingPublic ? "Exit Public View" : "Public View"}
               </button>
               {!isPreviewingPublic && (
                 <button
