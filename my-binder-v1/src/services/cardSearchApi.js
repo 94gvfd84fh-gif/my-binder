@@ -5,6 +5,7 @@ export const SEARCHABLE_CARD_TYPES = [
   "Magic: The Gathering",
   "Yu-Gi-Oh!",
   "One Piece",
+  "Union Arena",
 ];
 
 export function supportsCardSearch(cardType) {
@@ -276,6 +277,66 @@ async function searchOnePieceCards(searchTerm) {
   return results;
 }
 
+let unionArenaCache = null;
+
+async function loadUnionArenaCards() {
+  if (unionArenaCache) {
+    return unionArenaCache;
+  }
+
+  const response = await fetch(
+    "https://raw.githubusercontent.com/apitcg/union-arena-tcg-data/main/cards/en/general.json"
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to search Union Arena cards");
+  }
+
+  const data = await response.json();
+  unionArenaCache = Array.isArray(data) ? data : [];
+  return unionArenaCache;
+}
+
+async function searchUnionArenaCards(searchTerm) {
+  const cleaned = searchTerm.trim().replace(/\s+/g, " ");
+  if (!cleaned) return [];
+
+  const allCards = await loadUnionArenaCards();
+  const seen = new Set();
+  const results = [];
+
+  for (const card of allCards) {
+    const name = card.name || "";
+    const setName = card.set?.name || "";
+    const cardNumber = card.code || card.id || "";
+    const haystack = `${name} ${setName} ${cardNumber} ${card.type || ""} ${card.affinity || ""}`;
+
+    if (!matchesAllWords(haystack, cleaned)) {
+      continue;
+    }
+
+    const key = card.id || `${cardNumber}-${name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    results.push({
+      apiId: `ua-${key}`,
+      name,
+      set: setName,
+      cardNumber,
+      rarity: card.rarity || card.type || "",
+      image: card.images?.large || card.images?.small || "",
+      value: "",
+    });
+
+    if (results.length >= 40) {
+      break;
+    }
+  }
+
+  return results;
+}
+
 export async function searchCardsByType(cardType, searchTerm) {
   if (cardType === "Pokémon") {
     return searchPokemonCards(searchTerm);
@@ -288,6 +349,9 @@ export async function searchCardsByType(cardType, searchTerm) {
   }
   if (cardType === "One Piece") {
     return searchOnePieceCards(searchTerm);
+  }
+  if (cardType === "Union Arena") {
+    return searchUnionArenaCards(searchTerm);
   }
   return [];
 }

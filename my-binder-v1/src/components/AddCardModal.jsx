@@ -118,7 +118,9 @@ function AddCardModal({ onClose, cardToEdit }) {
         ? "Blue-Eyes"
         : cardType === "One Piece"
           ? "Luffy"
-          : "Charizard";
+          : cardType === "Union Arena"
+            ? "Ichigo"
+            : "Charizard";
 
   const primaryBinder =
     status === "Wishlist"
