@@ -261,7 +261,14 @@ function AddCardModal({ onClose, cardToEdit }) {
     setIsSaving(false);
 
     if (savedCard) {
+      showToast(
+        cardToEdit ? "Changes saved!" : "Card added to your collection!",
+        "success",
+        10000
+      );
       onClose();
+    } else {
+      showToast("Could not save card. Please try again.", "error", 6000);
     }
   }
 

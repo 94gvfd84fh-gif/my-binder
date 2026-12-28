@@ -22,8 +22,19 @@ export default function DialogProvider({ children }) {
   const showToast = useCallback(
     (message, type = "info", durationMs = 3600) => {
       const id = nextToastId++;
-      setToasts((current) => [...current.slice(-2), { id, message, type }]);
+      setToasts((current) => [
+        ...current.slice(-2),
+        { id, message, type, durationMs, leaving: false },
+      ]);
       if (durationMs > 0) {
+        const fadeStart = Math.max(durationMs - 500, 0);
+        window.setTimeout(() => {
+          setToasts((current) =>
+            current.map((toast) =>
+              toast.id === id ? { ...toast, leaving: true } : toast
+            )
+          );
+        }, fadeStart);
         window.setTimeout(() => {
           dismissToast(id);
         }, durationMs);
@@ -75,7 +86,10 @@ export default function DialogProvider({ children }) {
       {toasts.length > 0 && (
         <div className="beacon-toast-stack" role="status" aria-live="polite">
           {toasts.map((toast) => (
-            <div className={`beacon-toast ${toast.type}`} key={toast.id}>
+            <div
+              className={`beacon-toast ${toast.type}${toast.leaving ? " leaving" : ""}`}
+              key={toast.id}
+            >
               <span>{toast.message}</span>
               <button
                 type="button"

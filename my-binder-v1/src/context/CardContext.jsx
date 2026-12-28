@@ -170,7 +170,7 @@ function CardProvider({ children }) {
 
     if (!user) {
       setCards((currentCards) => [...currentCards, newCard]);
-      return;
+      return newCard;
     }
 
     setCardsLoading(true);
@@ -178,12 +178,15 @@ function CardProvider({ children }) {
 
     try {
       const savedCard = await saveCard(newCard, user.id);
-      setCards((currentCards) => [...currentCards, normalizeCard(savedCard)]);
+      const normalized = normalizeCard(savedCard);
+      setCards((currentCards) => [...currentCards, normalized]);
+      setCardsLoading(false);
+      return normalized;
     } catch (error) {
       setCardsError(error.message);
+      setCardsLoading(false);
+      return false;
     }
-
-    setCardsLoading(false);
   }
 
   async function editCard(updatedCard) {
@@ -198,7 +201,7 @@ function CardProvider({ children }) {
           Number(card.id) === Number(normalizedCard.id) ? normalizedCard : card
         )
       );
-      return;
+      return normalizedCard;
     }
 
     setCardsLoading(true);
@@ -206,17 +209,20 @@ function CardProvider({ children }) {
 
     try {
       const savedCard = await updateCard(normalizedCard, user.id);
+      const normalized = normalizeCard(savedCard);
 
       setCards((currentCards) =>
         currentCards.map((card) =>
-          Number(card.id) === Number(savedCard.id) ? normalizeCard(savedCard) : card
+          Number(card.id) === Number(normalized.id) ? normalized : card
         )
       );
+      setCardsLoading(false);
+      return normalized;
     } catch (error) {
       setCardsError(error.message);
+      setCardsLoading(false);
+      return false;
     }
-
-    setCardsLoading(false);
   }
 
   async function removeCard(id) {
