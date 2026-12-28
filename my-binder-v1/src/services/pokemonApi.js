@@ -4,39 +4,44 @@ function cleanSearchTerm(value) {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function normalizeForMatch(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function matchesAllWords(card, searchTerm) {
+  const haystack = normalizeForMatch(
+    `${card.name || ""} ${card.set?.name || ""} ${card.number || ""}`
+  );
+  const words = normalizeForMatch(searchTerm).split(" ").filter(Boolean);
+  return words.every((word) => haystack.includes(word));
+}
+
 function buildSearchTerms(searchTerm) {
   const cleaned = cleanSearchTerm(searchTerm);
+  const terms = [cleaned];
 
-  const hasSpecialType = SPECIAL_TYPES.some((type) => {
-    return new RegExp(`\\b${type}\\b$`, "i").test(cleaned);
-  });
+  const hasSpecialType = SPECIAL_TYPES.some((type) =>
+    new RegExp(`\\b${type}\\b$`, "i").test(cleaned)
+  );
 
-  if (!hasSpecialType) {
-    return [cleaned];
+  if (hasSpecialType) {
+    terms.push(cleaned.replace(/\s+(EX|GX|VMAX|VSTAR|BREAK|V)$/i, "-$1"));
   }
 
-  const hyphenVersion = cleaned.replace(
-    /\s+(EX|GX|VMAX|VSTAR|BREAK|V)$/i,
-    "-$1"
-  );
+  // Fallback to searching by the longest word so partial/unhyphenated queries
+  // (like "char" or "ho oh") still find matching cards.
+  const words = normalizeForMatch(cleaned)
+    .split(" ")
+    .filter((word) => word.length >= 2);
+  if (words.length > 0) {
+    const longestWord = [...words].sort((a, b) => b.length - a.length)[0];
+    terms.push(longestWord);
+  }
 
-  return Array.from(new Set([hyphenVersion, cleaned]));
-}
-
-function getBaseSearchName(searchTerm) {
-  return cleanSearchTerm(searchTerm)
-    .replace(/\s+(EX|GX|VMAX|VSTAR|BREAK|V)$/i, "")
-    .toLowerCase();
-}
-
-function isMatchingPokemonName(cardName, baseName) {
-  const normalizedCardName = cardName.toLowerCase();
-
-  return (
-    normalizedCardName === baseName ||
-    normalizedCardName.startsWith(`${baseName}-`) ||
-    normalizedCardName.startsWith(`${baseName} `)
-  );
+  return Array.from(new Set(terms));
 }
 
 function mapCard(card) {
@@ -58,12 +63,20 @@ export async function searchPokemonCards(searchTerm) {
   }
 
   const searchTerms = buildSearchTerms(cleaned);
-  const allCards = [];
+  const uniqueMap = new Map();
 
   for (const term of searchTerms) {
+    const queryValue = term.includes(" ")
+      ? term
+          .split(" ")
+          .filter(Boolean)
+          .map((word) => `name:*${word}*`)
+          .join(" ")
+      : `name:*${term}*`;
+
     const params = new URLSearchParams({
-      q: `name:${term}*`,
-      pageSize: "100",
+      q: queryValue,
+      pageSize: "60",
     });
 
     const response = await fetch(
@@ -75,16 +88,18 @@ export async function searchPokemonCards(searchTerm) {
     }
 
     const data = await response.json();
-    allCards.push(...data.data);
+    const rows = Array.isArray(data.data) ? data.data : [];
+
+    for (const card of rows) {
+      if (matchesAllWords(card, cleaned) && !uniqueMap.has(card.id)) {
+        uniqueMap.set(card.id, card);
+      }
+    }
+
+    if (uniqueMap.size >= 20) {
+      break;
+    }
   }
 
-  const uniqueCards = Array.from(
-    new Map(allCards.map((card) => [card.id, card])).values()
-  );
-
-  const baseName = getBaseSearchName(cleaned);
-
-  return uniqueCards
-    .filter((card) => isMatchingPokemonName(card.name, baseName))
-    .map(mapCard);
+  return Array.from(uniqueMap.values()).slice(0, 40).map(mapCard);
 }

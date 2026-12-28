@@ -113,10 +113,12 @@ function AddCardModal({ onClose, cardToEdit }) {
   const canSearchCards = supportsCardSearch(cardType);
   const searchExample =
     cardType === "Magic: The Gathering"
-      ? "Black Lotus"
+      ? "Sol Ring"
       : cardType === "Yu-Gi-Oh!"
-        ? "Blue-Eyes White Dragon"
-        : "Charizard";
+        ? "Blue-Eyes"
+        : cardType === "One Piece"
+          ? "Luffy"
+          : "Charizard";
 
   const primaryBinder =
     status === "Wishlist"

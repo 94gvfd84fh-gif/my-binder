@@ -4,6 +4,7 @@ export const SEARCHABLE_CARD_TYPES = [
   "Pokémon",
   "Magic: The Gathering",
   "Yu-Gi-Oh!",
+  "One Piece",
 ];
 
 export function supportsCardSearch(cardType) {
@@ -15,12 +16,22 @@ function titleCase(text) {
   return String(text).replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-async function searchMagicCards(searchTerm) {
-  const cleaned = searchTerm.trim();
-  if (!cleaned) return [];
+function normalizeForMatch(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
 
+function matchesAllWords(haystackText, searchTerm) {
+  const normalizedHaystack = normalizeForMatch(haystackText);
+  const words = normalizeForMatch(searchTerm).split(" ").filter(Boolean);
+  return words.every((word) => normalizedHaystack.includes(word));
+}
+
+async function fetchScryfallQuery(query) {
   const params = new URLSearchParams({
-    q: cleaned,
+    q: query,
     unique: "prints",
     order: "released",
   });
@@ -38,36 +49,49 @@ async function searchMagicCards(searchTerm) {
   }
 
   const data = await response.json();
-  const cards = Array.isArray(data.data) ? data.data.slice(0, 40) : [];
-
-  return cards.map((card) => {
-    const faceImages = card.card_faces?.[0]?.image_uris;
-    const images = card.image_uris || faceImages || {};
-    const usdPrice = card.prices?.usd || card.prices?.usd_foil || "";
-
-    return {
-      apiId: `mtg-${card.id}`,
-      name: card.name || "",
-      set: card.set_name || "",
-      cardNumber: card.collector_number || "",
-      rarity: titleCase(card.rarity || ""),
-      image: images.normal || images.small || images.large || "",
-      value: usdPrice ? Number(usdPrice) : "",
-    };
-  });
+  return Array.isArray(data.data) ? data.data : [];
 }
 
-function normalizeForMatch(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
+async function searchMagicCards(searchTerm) {
+  const cleaned = searchTerm.trim().replace(/\s+/g, " ");
+  if (!cleaned) return [];
 
-function matchesAllWords(cardName, searchTerm) {
-  const normalizedName = normalizeForMatch(cardName);
-  const words = normalizeForMatch(searchTerm).split(" ").filter(Boolean);
-  return words.every((word) => normalizedName.includes(word));
+  const candidateQueries = [cleaned];
+  if (cleaned.includes(" ")) {
+    candidateQueries.push(cleaned.replace(/\s+/g, "-"));
+  }
+
+  const uniqueById = new Map();
+
+  for (const query of candidateQueries) {
+    const matches = await fetchScryfallQuery(query);
+    for (const card of matches) {
+      if (!uniqueById.has(card.id)) {
+        uniqueById.set(card.id, card);
+      }
+    }
+    if (uniqueById.size >= 20) {
+      break;
+    }
+  }
+
+  return Array.from(uniqueById.values())
+    .slice(0, 40)
+    .map((card) => {
+      const faceImages = card.card_faces?.[0]?.image_uris;
+      const images = card.image_uris || faceImages || {};
+      const usdPrice = card.prices?.usd || card.prices?.usd_foil || "";
+
+      return {
+        apiId: `mtg-${card.id}`,
+        name: card.name || "",
+        set: card.set_name || "",
+        cardNumber: card.collector_number || "",
+        rarity: titleCase(card.rarity || ""),
+        image: images.normal || images.small || images.large || "",
+        value: usdPrice ? Number(usdPrice) : "",
+      };
+    });
 }
 
 async function fetchYugiohByFname(query) {
@@ -99,7 +123,7 @@ async function searchYugiohCards(searchTerm) {
 
   const candidateQueries = [cleaned];
   if (cleaned.includes(" ")) {
-    // Handles cards like "Blue-Eyes", "Red-Eyes", "Odd-Eyes", "D/D/D", etc.
+    // Handles cards like "Blue-Eyes", "Red-Eyes", "Odd-Eyes", etc.
     candidateQueries.push(cleaned.replace(/\s+/g, "-"));
     const words = cleaned.split(" ").filter((word) => word.length >= 2);
     if (words.length >= 2) {
@@ -175,6 +199,83 @@ async function searchYugiohCards(searchTerm) {
   return results.slice(0, 40);
 }
 
+let onePieceCache = null;
+
+async function loadOnePieceCards() {
+  if (onePieceCache) {
+    return onePieceCache;
+  }
+
+  const [setsResult, decksResult] = await Promise.allSettled([
+    fetch("https://optcgapi.com/api/allSetCards/").then((res) => {
+      if (!res.ok) throw new Error("Failed to load One Piece set cards");
+      return res.json();
+    }),
+    fetch("https://optcgapi.com/api/allSTCards/").then((res) => {
+      if (!res.ok) return [];
+      return res.json();
+    }),
+  ]);
+
+  const setCards =
+    setsResult.status === "fulfilled" && Array.isArray(setsResult.value)
+      ? setsResult.value
+      : [];
+  const deckCards =
+    decksResult.status === "fulfilled" && Array.isArray(decksResult.value)
+      ? decksResult.value
+      : [];
+
+  if (setCards.length === 0 && deckCards.length === 0) {
+    throw new Error("Failed to search One Piece cards");
+  }
+
+  onePieceCache = [...setCards, ...deckCards];
+  return onePieceCache;
+}
+
+async function searchOnePieceCards(searchTerm) {
+  const cleaned = searchTerm.trim().replace(/\s+/g, " ");
+  if (!cleaned) return [];
+
+  const allCards = await loadOnePieceCards();
+  const seen = new Set();
+  const results = [];
+
+  for (const card of allCards) {
+    const name = card.card_name || "";
+    const setName = card.set_name || "";
+    const cardNumber = card.card_set_id || card.card_number || "";
+    const haystack = `${name} ${setName} ${cardNumber} ${card.card_type || ""}`;
+
+    if (!matchesAllWords(haystack, cleaned)) {
+      continue;
+    }
+
+    const key = `${card.card_image_id || cardNumber}-${name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const price = Number(card.market_price || card.inventory_price || 0);
+
+    results.push({
+      apiId: `op-${key}`,
+      name,
+      set: setName,
+      cardNumber,
+      rarity: card.rarity || card.card_type || "",
+      image: card.card_image || "",
+      value: price > 0 ? price : "",
+    });
+
+    if (results.length >= 40) {
+      break;
+    }
+  }
+
+  return results;
+}
+
 export async function searchCardsByType(cardType, searchTerm) {
   if (cardType === "Pokémon") {
     return searchPokemonCards(searchTerm);
@@ -184,6 +285,9 @@ export async function searchCardsByType(cardType, searchTerm) {
   }
   if (cardType === "Yu-Gi-Oh!") {
     return searchYugiohCards(searchTerm);
+  }
+  if (cardType === "One Piece") {
+    return searchOnePieceCards(searchTerm);
   }
   return [];
 }
