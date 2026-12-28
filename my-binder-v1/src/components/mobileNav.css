@@ -324,3 +324,15 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
     text-align: center;
   }
 }
+
+/* Search result cards inside Add Card modal: crisp dark text on bright card bar */
+.add-card-form .search-result-card,
+.add-card-form .search-result-card strong {
+  color: #090d16 !important;
+}
+
+.add-card-form .search-result-card span,
+.add-card-form .search-result-card small {
+  color: #1e293b !important;
+  font-weight: 600;
+}
