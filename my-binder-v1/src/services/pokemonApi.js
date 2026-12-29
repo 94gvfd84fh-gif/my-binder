@@ -1,105 +1,111 @@
-const SPECIAL_TYPES = ["EX", "GX", "VMAX", "VSTAR", "BREAK", "V"];
+const TCGDEX_BASE = "https://api.tcgdex.net/v2/en";
 
 function cleanSearchTerm(value) {
   return value.trim().replace(/\s+/g, " ");
 }
 
-function normalizeForMatch(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+function extractTcgplayerPrice(pricing) {
+  const tcg = pricing?.tcgplayer;
+  if (!tcg || typeof tcg !== "object") return "";
+  for (const variant of Object.values(tcg)) {
+    if (variant && typeof variant === "object") {
+      const amount =
+        Number(variant.marketPrice || 0) || Number(variant.midPrice || 0);
+      if (amount > 0) return amount;
+    }
+  }
+  return "";
 }
 
-function matchesAllWords(card, searchTerm) {
-  const haystack = normalizeForMatch(
-    `${card.name || ""} ${card.set?.name || ""} ${card.number || ""}`
-  );
-  const words = normalizeForMatch(searchTerm).split(" ").filter(Boolean);
-  return words.every((word) => haystack.includes(word));
-}
+async function searchWithTcgdex(cleaned) {
+  const params = new URLSearchParams({ name: cleaned });
+  const response = await fetch(`${TCGDEX_BASE}/cards?${params.toString()}`);
 
-function buildSearchTerms(searchTerm) {
-  const cleaned = cleanSearchTerm(searchTerm);
-  const terms = [cleaned];
-
-  const hasSpecialType = SPECIAL_TYPES.some((type) =>
-    new RegExp(`\\b${type}\\b$`, "i").test(cleaned)
-  );
-
-  if (hasSpecialType) {
-    terms.push(cleaned.replace(/\s+(EX|GX|VMAX|VSTAR|BREAK|V)$/i, "-$1"));
+  if (!response.ok) {
+    throw new Error("TCGdex search failed");
   }
 
-  // Fallback to searching by the longest word so partial/unhyphenated queries
-  // (like "char" or "ho oh") still find matching cards.
-  const words = normalizeForMatch(cleaned)
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return [];
+  }
+
+  // Prefer entries that already have images and hydrate top 20 for set, rarity & live price.
+  const withImages = rows.filter((card) => Boolean(card.image));
+  const shortlist = (withImages.length > 0 ? withImages : rows).slice(0, 20);
+
+  const detailed = await Promise.allSettled(
+    shortlist.map(async (item) => {
+      const res = await fetch(`${TCGDEX_BASE}/cards/${encodeURIComponent(item.id)}`);
+      if (!res.ok) return item;
+      return res.json();
+    })
+  );
+
+  return detailed
+    .filter((entry) => entry.status === "fulfilled" && entry.value)
+    .map(({ value: card }) => {
+      const imageBase = card.image || "";
+      const image = imageBase ? `${imageBase}/high.png` : "";
+      const setName = card.set?.name || "";
+      const cardNumber = card.localId || "";
+      const rarity = card.rarity || "";
+      const value = extractTcgplayerPrice(card.pricing);
+
+      return {
+        apiId: `tcgdex-${card.id}`,
+        name: card.name || "",
+        set: setName,
+        cardNumber,
+        rarity,
+        image,
+        value,
+      };
+    })
+    .filter((card) => Boolean(card.name));
+}
+
+async function searchWithPokemonTcgIoFallback(cleaned) {
+  const queryValue = cleaned
     .split(" ")
-    .filter((word) => word.length >= 2);
-  if (words.length > 0) {
-    const longestWord = [...words].sort((a, b) => b.length - a.length)[0];
-    terms.push(longestWord);
+    .filter(Boolean)
+    .map((word) => `name:*${word}*`)
+    .join(" ");
+
+  const params = new URLSearchParams({
+    q: queryValue,
+    pageSize: "30",
+  });
+
+  const response = await fetch(
+    `https://api.pokemontcg.io/v2/cards?${params.toString()}`
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to search Pokémon cards");
   }
 
-  return Array.from(new Set(terms));
-}
+  const data = await response.json();
+  const rows = Array.isArray(data.data) ? data.data : [];
 
-function mapCard(card) {
-  return {
+  return rows.map((card) => ({
     apiId: card.id,
-    name: card.name,
+    name: card.name || "",
     set: card.set?.name || "",
     cardNumber: card.number || "",
     rarity: card.rarity || "",
-    image: card.images?.small || card.images?.large || "",
-  };
+    image: card.images?.large || card.images?.small || "",
+    value: "",
+  }));
 }
 
 export async function searchPokemonCards(searchTerm) {
   const cleaned = cleanSearchTerm(searchTerm);
+  if (!cleaned) return [];
 
-  if (!cleaned) {
-    return [];
+  try {
+    return await searchWithTcgdex(cleaned);
+  } catch {
+    return searchWithPokemonTcgIoFallback(cleaned);
   }
-
-  const searchTerms = buildSearchTerms(cleaned);
-  const uniqueMap = new Map();
-
-  for (const term of searchTerms) {
-    const queryValue = term.includes(" ")
-      ? term
-          .split(" ")
-          .filter(Boolean)
-          .map((word) => `name:*${word}*`)
-          .join(" ")
-      : `name:*${term}*`;
-
-    const params = new URLSearchParams({
-      q: queryValue,
-      pageSize: "60",
-    });
-
-    const response = await fetch(
-      `https://api.pokemontcg.io/v2/cards?${params.toString()}`
-    );
-
-    if (!response.ok) {
-      throw new Error("Failed to search Pokémon cards");
-    }
-
-    const data = await response.json();
-    const rows = Array.isArray(data.data) ? data.data : [];
-
-    for (const card of rows) {
-      if (matchesAllWords(card, cleaned) && !uniqueMap.has(card.id)) {
-        uniqueMap.set(card.id, card);
-      }
-    }
-
-    if (uniqueMap.size >= 20) {
-      break;
-    }
-  }
-
-  return Array.from(uniqueMap.values()).slice(0, 40).map(mapCard);
 }
