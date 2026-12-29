@@ -325,23 +325,39 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
   }
 }
 
-/* Search result cards inside Add Card modal: crisp readable native rows */
-.app .search-results {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 10px !important;
-  max-height: 320px !important;
+/* Safe-area padding for Add/Edit Card modal on notched iPhones */
+.app .modal-backdrop {
+  padding: calc(16px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)) !important;
+  align-items: center !important;
+}
+
+.app .modal {
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
   overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Search result cards inside Add Card modal: Flexbox prevents iOS WebKit row squishing */
+.app .search-results {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  max-height: 360px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
   margin-top: 10px !important;
   padding: 2px !important;
 }
 
 .app .add-card-form .search-result-card {
-  display: grid !important;
-  grid-template-columns: 56px minmax(0, 1fr) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-shrink: 0 !important;
   align-items: center !important;
   gap: 12px !important;
   width: 100% !important;
+  height: auto !important;
+  min-height: 100px !important;
   min-width: 0 !important;
   margin: 0 !important;
   padding: 10px 12px !important;
@@ -351,6 +367,7 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
   color: #ffffff !important;
   text-align: left !important;
   box-shadow: none !important;
+  overflow: visible !important;
   cursor: pointer;
 }
 
@@ -360,6 +377,7 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
 }
 
 .app .add-card-form .search-result-card img {
+  flex: 0 0 56px !important;
   width: 56px !important;
   height: 78px !important;
   object-fit: contain !important;
@@ -371,13 +389,13 @@ body:has(.phone-sheet[open], .modal-backdrop) { overflow:hidden; }
 }
 
 .app .add-card-form .search-result-card div {
+  flex: 1 1 0 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
   justify-content: center !important;
-  gap: 3px !important;
+  gap: 4px !important;
   min-width: 0 !important;
-  width: 100% !important;
   text-align: left !important;
 }
 
